@@ -101,6 +101,10 @@
   .r-body .ln{min-height:1em;white-space:pre-wrap}
   .r-text{margin-top:calc(7px*var(--u));font-size:calc(12.3px*var(--u));line-height:1.62;text-align:justify}
   .r-text .ln{min-height:1em;white-space:pre-wrap}
+  #resumePaper strong{font-weight:900}
+  .bold-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .bold-row label{margin-bottom:0 !important;flex:1}
+  .bold-btn{min-height:28px;min-width:32px;padding:0 10px;font-size:13px;font-weight:900;border-radius:6px;font-family:Georgia,serif}
   .density-row{display:flex;gap:8px;margin-top:10px}
   .density-row button{flex:1}
   .density-row button.on{background:#111;color:#fff;border-color:#111}
@@ -364,8 +368,41 @@ window.addEventListener("beforeunload", function(e){
 
 /* ============ 工具 ============ */
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+/* 加粗标记：正文里用 **词** 表示加粗，渲染时转成 <strong>。先转义再替换标记，避免注入 HTML */
+function rich(s){
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
 function linesHtml(text){
-  return String(text||"").split("\n").map(function(l){ return '<div class="ln">' + esc(l) + "</div>"; }).join("");
+  return String(text||"").split("\n").map(function(l){ return '<div class="ln">' + rich(l) + "</div>"; }).join("");
+}
+/* 给输入框/文本域里选中的词切换加粗：包上 **，已包则去掉；没选区时自动选光标所在的词 */
+function toggleBoldInField(el){
+  if(!el || (el.tagName !== "TEXTAREA" && el.tagName !== "INPUT")) return;
+  var v = el.value, s = el.selectionStart, e = el.selectionEnd;
+  if(s == null){ return; }
+  if(s === e){
+    var isWord = function(ch){ return ch && !/[\s，。；：、,.!?！？;:]/.test(ch); };
+    var a = s, b = s;
+    while(a > 0 && isWord(v.charAt(a-1))) a--;
+    while(b < v.length && isWord(v.charAt(b))) b++;
+    if(a === b){ toast("先选中要加粗的词，再按 Ctrl+B"); return; }
+    s = a; e = b;
+  }
+  var sel = v.slice(s, e);
+  var ns, ne;
+  if(sel.length >= 4 && sel.slice(0,2) === "**" && sel.slice(-2) === "**"){
+    el.value = v.slice(0, s) + sel.slice(2, -2) + v.slice(e);
+    ns = s; ne = e - 4;
+  }else if(s >= 2 && v.slice(s-2, s) === "**" && v.slice(e, e+2) === "**"){
+    el.value = v.slice(0, s-2) + sel + v.slice(e+2);
+    ns = s - 2; ne = e - 2;
+  }else{
+    el.value = v.slice(0, s) + "**" + sel + "**" + v.slice(e);
+    ns = s + 2; ne = e + 2;
+  }
+  el.focus();
+  try{ el.setSelectionRange(ns, ne); }catch(err){}
+  el.dispatchEvent(new Event("input", { bubbles: true }));
 }
 function toast(msg){
   var t = document.getElementById("toast");
@@ -399,16 +436,16 @@ function renderPreview(){
   var p = document.getElementById("resumePaper");
   var h = "";
   h += '<div class="r-head"><div class="r-head-main">';
-  h += '<div class="r-name">' + esc(state.name || "姓名") + "</div>";
+  h += '<div class="r-name">' + rich(state.name || "姓名") + "</div>";
   h += '<div class="r-basic">';
-  if(state.phone) h += '<span class="it">' + ICON.phone + esc(state.phone) + "</span>";
-  if(state.email) h += '<span class="it">' + ICON.mail + esc(state.email) + "</span>";
-  if(state.hometown) h += '<span class="it">' + ICON.pin + "籍贯：" + esc(state.hometown) + "</span>";
+  if(state.phone) h += '<span class="it">' + ICON.phone + rich(state.phone) + "</span>";
+  if(state.email) h += '<span class="it">' + ICON.mail + rich(state.email) + "</span>";
+  if(state.hometown) h += '<span class="it">' + ICON.pin + "籍贯：" + rich(state.hometown) + "</span>";
   h += "</div>";
   if(state.showIntention){
     h += '<div class="r-intent">';
-    if(state.intentionPosition) h += '<span class="it">' + ICON.brief + "求职意向：" + esc(state.intentionPosition) + "</span>";
-    if(state.intentionStatus) h += '<span class="it">' + ICON.clock + esc(state.intentionStatus) + "</span>";
+    if(state.intentionPosition) h += '<span class="it">' + ICON.brief + "求职意向：" + rich(state.intentionPosition) + "</span>";
+    if(state.intentionStatus) h += '<span class="it">' + ICON.clock + rich(state.intentionStatus) + "</span>";
     h += "</div>";
   }
   h += "</div>";
@@ -421,15 +458,15 @@ function renderPreview(){
 
   state.sections.forEach(function(sec){
     if(!sec.visible) return;
-    h += '<section class="r-section"><div class="r-sec-title">' + esc(sec.title) + "</div>";
+    h += '<section class="r-section"><div class="r-sec-title">' + rich(sec.title) + "</div>";
     if(sec.type === "text"){
       h += '<div class="r-text">' + linesHtml(sec.content) + "</div>";
     }else{
       (sec.entries||[]).forEach(function(en){
         h += '<div class="r-entry"><div class="r-entry-head">';
-        h += '<span class="r-entry-title">' + esc(en.title) + "</span>";
-        if(en.subtitle) h += '<span class="r-entry-sub">' + esc(en.subtitle) + "</span>";
-        if(en.date) h += '<span class="r-entry-date">' + esc(en.date) + "</span>";
+        h += '<span class="r-entry-title">' + rich(en.title) + "</span>";
+        if(en.subtitle) h += '<span class="r-entry-sub">' + rich(en.subtitle) + "</span>";
+        if(en.date) h += '<span class="r-entry-date">' + rich(en.date) + "</span>";
         h += "</div>";
         if(en.body) h += '<div class="r-body">' + linesHtml(en.body) + "</div>";
         h += "</div>";
@@ -553,7 +590,7 @@ function renderEditor(){
     h += '<label class="switch"><input type="checkbox" aria-label="在简历上显示这个板块" data-sec-visible="' + si + '"' + (sec.visible ? " checked" : "") + "> 在简历上显示这个板块</label>";
 
     if(sec.type === "text"){
-      h += '<div class="field"><label>正文（一行一条，换行即可）</label><textarea class="tall" aria-label="板块正文" data-sec-content="' + si + '">' + esc(sec.content) + "</textarea></div>";
+      h += '<div class="field"><div class="bold-row"><label>正文（一行一条，换行即可）</label><button type="button" class="bold-btn" title="给选中的词加粗（Ctrl+B），再按一次取消">B 加粗</button></div><textarea class="tall" aria-label="板块正文" data-sec-content="' + si + '">' + esc(sec.content) + "</textarea></div>";
     }else{
       (sec.entries||[]).forEach(function(en, ei){
         h += '<div class="entry-box"><div class="entry-bar"><span class="enum">条目 ' + (ei+1) + '</span><span class="spacer"></span>';
@@ -563,7 +600,7 @@ function renderEditor(){
         h += "</div>";
         h += fieldHtml("单位 / 学校 / 项目名（加粗显示）", en.title, 'data-en="' + si + ":" + ei + ':title"');
         h += '<div class="row2">' + fieldHtml("岗位 / 副标题", en.subtitle, 'data-en="' + si + ":" + ei + ':subtitle"') + fieldHtml("日期", en.date, 'data-en="' + si + ":" + ei + ':date"') + "</div>";
-        h += '<div class="field"><label>正文（每行一条要点，直接换行）</label><textarea class="tall" aria-label="条目正文" data-en="' + si + ":" + ei + ':body">' + esc(en.body) + "</textarea></div>";
+        h += '<div class="field"><div class="bold-row"><label>正文（每行一条要点，直接换行）</label><button type="button" class="bold-btn" title="给选中的词加粗（Ctrl+B），再按一次取消">B 加粗</button></div><textarea class="tall" aria-label="条目正文" data-en="' + si + ":" + ei + ':body">' + esc(en.body) + "</textarea></div>";
         h += "</div>";
       });
       h += '<div class="add-row"><button class="small" data-act="en-add" data-si="' + si + '">＋ 新增一条</button></div>';
@@ -573,7 +610,7 @@ function renderEditor(){
   });
 
   h += '<button id="btnAddSection" style="width:100%;min-height:42px">＋ 新增自定义板块</button>';
-  h += '<p class="hint">改任何一处，右边预览立刻同步。自动保存开着时，内容自动存到这台设备的浏览器里，刷新不会丢，下次打开接着上次保存的结果显示；关掉自动保存后，改动只停在当前页面里，要点上方「保存」才存。换设备或清缓存前，先点上方「导出 JSON」备份一份。</p>';
+  h += '<p class="hint">改任何一处，右边预览立刻同步。<b>给关键词加粗：</b>在任意输入框里选中词，按 <b>Ctrl+B</b>（Mac 是 Cmd+B），或点正文框右上角的「B 加粗」；再按一次就取消。加粗会存进数据、跟导出 JSON 一起走，预览、PDF、图片里都是真加粗。自动保存开着时，内容自动存到这台设备的浏览器里，刷新不会丢，下次打开接着上次保存的结果显示；关掉自动保存后，改动只停在当前页面里，要点上方「保存」才存。换设备或清缓存前，先点上方「导出 JSON」备份一份。</p>';
 
   ed.innerHTML = h;
   bindEditor();
@@ -628,6 +665,13 @@ function bindEditor(){
       renderPreview(); save();
     });
   });
+  ed.querySelectorAll(".bold-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var field = btn.closest(".field");
+      var ta = field && field.querySelector("textarea");
+      if(ta) toggleBoldInField(ta);
+    });
+  });
 
   ed.querySelectorAll("[data-act]").forEach(function(btn){
     btn.addEventListener("click", function(e){
@@ -666,6 +710,17 @@ function bindEditor(){
     toast("已新增板块，在左边最下面编辑它");
   });
 }
+
+/* Ctrl+B / Cmd+B 加粗快捷键：只在左侧编辑区里的输入框、文本域生效（监听只挂一次） */
+document.addEventListener("keydown", function(e){
+  if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if(String(e.key).toLowerCase() !== "b") return;
+  var t = e.target;
+  if(!t || (t.tagName !== "TEXTAREA" && t.tagName !== "INPUT")) return;
+  if(!document.getElementById("editor").contains(t)) return;
+  e.preventDefault();
+  toggleBoldInField(t);
+});
 
 /* ============ 工具栏 ============ */
 function withUnscaledPaper(fn){
