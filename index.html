@@ -154,15 +154,30 @@
   /* ---------- Print: only the paper ---------- */
   @page{size:A4;margin:0}
   @media print{
-    html,body{background:#fff !important;background-image:none !important}
-    .toolbar,.editor,.toast,.download-bar,.no-print,.page-guide,.page-count,.modal-mask{display:none !important}
-    .layout{display:block;max-width:none}
-    .preview-wrap{padding:0;overflow:visible;position:static}
-    .paper-scale{transform:none !important;width:auto !important;height:auto !important}
-    .paper-outer{width:auto}
-    /* 纸面尺寸与屏幕预览严格同比例：210mm 宽，内边距按 794px 预览等比换算，
-       紧凑版正好一页 A4，打印不缩放、不变形 */
-    #resumePaper{box-shadow:none;width:210mm;min-height:296.6mm;margin:0;padding:9mm 11.1mm 10.6mm}
+    /* 只留简历纸面：工具栏、编辑栏、下载条、说明文字全部隐藏。
+       所有祖先容器高度/溢出/定位全部放开，内容自然分页，绝不裁切——
+       之前纸面写死 210mm 宽 + 296.6mm 最小高，浏览器边距不是「无」时
+       可打印区比纸面窄，右边和底部就被截掉、只剩一页。 */
+    html,body{background:#fff !important;background-image:none !important;height:auto !important;overflow:visible !important}
+    .toolbar,.editor,.toast,.download-bar,.no-print,.page-guide,.page-count,.modal-mask,#pageGuides{display:none !important}
+    .layout{display:block !important;max-width:none !important;height:auto !important;overflow:visible !important}
+    .preview-wrap{padding:0 !important;margin:0 !important;overflow:visible !important;position:static !important;height:auto !important;width:auto !important}
+    /* 屏幕预览的 transform 缩放和固定像素宽高，打印时全部重置 */
+    .paper-scale{transform:none !important;width:auto !important;height:auto !important;margin:0 !important;overflow:visible !important}
+    .paper-outer{width:auto !important;height:auto !important;overflow:visible !important;position:static !important;container-type:inline-size}
+    /* 纸面宽度跟随可打印区（边距选「无」时正好 210mm 完整 A4 宽；
+       边距选「默认」时自动收窄到可打印区），高度随内容自然撑开分页，
+       不写死最小高度，紧凑版一页、标准版两页，任何一行不截断 */
+    #resumePaper{box-shadow:none !important;border:none !important;width:100% !important;max-width:210mm;min-height:0 !important;height:auto !important;margin:0 auto !important;padding:9mm 11.1mm 10.6mm;overflow:visible !important;position:static !important}
+    /* 字号按纸面实际宽度等比缩放（设计宽 794px = 100cqw）：
+       可打印区变窄时字跟着等比变小、行断点不变，
+       紧凑版在默认边距下也仍然正好一页，不会溢出被截 */
+    .r-name{font-size:calc(3.778cqw*var(--u))}
+    .r-basic,.r-intent{font-size:calc(1.700cqw*var(--u))}
+    .r-sec-title{font-size:calc(2.078cqw*var(--u))}
+    .r-entry-title{font-size:calc(1.738cqw*var(--u))}
+    .r-entry-sub,.r-entry-date{font-size:calc(1.637cqw*var(--u))}
+    .r-body,.r-text{font-size:calc(1.549cqw*var(--u))}
     .r-sec-title{break-after:avoid;page-break-after:avoid}
     .r-entry-head{break-after:avoid;page-break-after:avoid}
     .r-body .ln,.r-text .ln{break-inside:avoid;page-break-inside:avoid}
@@ -935,7 +950,7 @@ document.getElementById("dlClose").addEventListener("click", function(){
 document.getElementById("btnPdf").addEventListener("click", function(){
   var btn = this;
   var paper = document.getElementById("resumePaper");
-  if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，请点「打印（A4）」看说明，按 Cmd+P 在打印窗口里选「另存为 PDF」"); return; }
+  if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，刷新页面再试；还不行就点「清缓存刷新」拉最新版"); return; }
   btn.disabled = true;
   toast("正在生成 PDF…");
   var breaks = computeBreaks(); /* 分页点与预览红虚线完全一致 */
@@ -971,7 +986,7 @@ document.getElementById("btnPdf").addEventListener("click", function(){
   }).catch(function(){
     ctx.restore();
     btn.disabled = false;
-    toast("PDF 生成失败，请点「打印（A4）」看说明，按 Cmd+P 在打印窗口里选「另存为 PDF」");
+    toast("PDF 生成失败，刷新页面再试一次");
   });
 });
 
@@ -1004,9 +1019,16 @@ document.getElementById("btnPng").addEventListener("click", function(){
 });
 
 document.getElementById("btnPrint").addEventListener("click", function(){
-  /* 沙盒壳里程序调打印是死的，所以这里只给说明，让用户自己按快捷键：
-     页面已排成打印只出简历纸面，Mac 上 Cmd+P 就能打或另存 PDF。 */
-  showConfirm("按 Ctrl+P（Mac 是 Cmd+P）打开打印，纸张选 A4、边距选「无」、缩放选 100%。页面已经排好，只会打印简历纸面，不带编辑器界面；也可以在打印窗口里选「另存为 PDF」。", function(){}, "知道了");
+  /* 分享链接里简历装在外壳的固定高度框里，直接按 Cmd+P 浏览器只打
+     框里露出的那一截，标准版两页会被截成一页（2026-12-12 实测复现）；
+     程序调打印在沙盒壳里也是死的。所以打印走生成 PDF 这条路：
+     和「导出 PDF」同一套分页（断点落在行间），标准 A4、完整不截断，
+     下载后打开文件打印即可。单独打开编辑器页面时 Cmd+P 也能打，
+     设置选 A4、每版 1 页、边距「无」、缩放 100%。 */
+  var pages = computeBreaks().length + 1;
+  showConfirm("直接按 Cmd+P 打印会被浏览器外壳截成一页，所以这里直接生成标准 A4 打印版 PDF（当前共 " + pages + " 页，完整不截断），下载后打开文件就能打印。打印时纸张选 A4、每版打印页数选 1、缩放选 100%（选成每版 2 页会缩成一半大小）。", function(){
+    document.getElementById("btnPdf").click();
+  }, "生成打印版 PDF");
 });
 
 document.getElementById("btnExportJson").addEventListener("click", function(){
