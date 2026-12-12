@@ -182,7 +182,8 @@
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
   <button id="btnPrint" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">打印（A4）</button>
-  <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮亲手下载到本地（有些浏览器会拦自动下载，亲手点的不会被拦）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示</div>
+  <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
+  <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮亲手下载到本地（有些浏览器会拦自动下载，亲手点的不会被拦）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
@@ -819,6 +820,24 @@ function withUnscaledPaper(fn){
 }
 
 document.getElementById("btnSave").addEventListener("click", function(){ manualSave(); });
+
+/* 清缓存刷新：GitHub Pages 给页面发 Cache-Control max-age=600，
+   浏览器 10 分钟内会直接用缓存的旧页面，看着像没更新。
+   给地址加时间戳参数再跳转，浏览器就当新地址、绕开缓存拉最新版。
+   红线：只刷新页面，绝不清 localStorage——编辑的简历内容存里面。 */
+function clearCacheReload(){
+  /* 先把当前内容落盘（含自动保存还没到点的那一下），刷新后接着显示，不丢字 */
+  clearTimeout(saveTimer);
+  persistNow();
+  location.href = location.pathname + "?v=" + Date.now();
+}
+document.getElementById("btnClearCache").addEventListener("click", function(){
+  if(!autoSaveEnabled && isDirty){
+    showConfirm("你有未保存的修改（自动保存关着）。点「保存并刷新」会先把修改存到本机，再绕开浏览器缓存刷新到最新版；只刷新页面，不动你编辑的内容。", clearCacheReload, "保存并刷新");
+  }else{
+    clearCacheReload();
+  }
+});
 document.getElementById("chkAutoSave").addEventListener("change", function(){
   autoSaveEnabled = this.checked;
   try{ localStorage.setItem(LS_AUTOSAVE_KEY, autoSaveEnabled ? "1" : "0"); }catch(e){}
