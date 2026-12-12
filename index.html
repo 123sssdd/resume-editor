@@ -42,7 +42,11 @@ try{
   button.icon-btn{padding:0 8px;min-width:36px;font-size:12px}
   button.small{min-height:34px;padding:0 11px;font-size:12.5px;box-shadow:1.5px 1.5px 0 #111}
   /* 分享版里导出下不下来，藏掉导出 PDF / 图片，只留红色「去下载导出」 */
-  html.is-share #btnPdf,html.is-share #btnPng{display:none !important}
+  html.is-share #btnPdf,html.is-share #btnPng,html.is-share .export-name{display:none !important}
+  /* 导出前重命名：文件名输入框，紧挨导出按钮 */
+  .export-name{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}
+  .export-name input{width:min(176px,58vw);min-height:38px;border:1.5px solid #111;border-radius:999px;padding:0 13px;font-size:13.5px;font-weight:700;font-family:inherit;background:#fffef9;color:var(--text);box-shadow:2px 2px 0 #111}
+  .export-name input:focus{outline:2.5px solid var(--accent);outline-offset:1px}
   /* 「去下载导出」是真链接（target=_blank）：分享页 iframe 里
      window.open 容易被拦，亲手点的链接新标签打开实测能通 */
   a.toolbar-link{min-height:38px;cursor:pointer;border:1.5px solid #111;background:#c93b3b;border-radius:999px;padding:0 15px;font-size:13.5px;font-weight:900;color:#fff;display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap;box-shadow:2px 2px 0 #111;font-family:inherit;text-decoration:none;transition:transform .08s,box-shadow .08s}
@@ -219,6 +223,7 @@ try{
   <button id="btnImport" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导入 JSON</button>
   <button id="btnExportJson" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导出 JSON</button>
   <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
+  <label class="export-name">文件名<input type="text" id="exportName" value="谢永镇-简历" aria-label="导出文件名（不用写后缀）" title="导出 PDF / 图片时用的文件名，不用写 .pdf / .png 后缀，导出前改好就行" autocomplete="off" spellcheck="false"></label>
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
   <a id="btnGoDownload" class="toolbar-link" href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener" title="分享版里下载会被外壳拦住，所以这里不放导出按钮。点这个会把你当前编辑的简历内容一起带到下载版（GitHub Pages），在那边导出 PDF、图片、打印都正常"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>去下载导出 ↗</a>
@@ -932,14 +937,14 @@ function refreshGoDownloadHref(){
       toast("你现在就在下载版，点「导出 PDF」就能正常下载，打印也正常");
     });
     var note = document.getElementById("toolbarNote");
-    if(note) note.innerHTML = "<b>你现在就在下载版</b>，导出 PDF、打印都正常。· 点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
+    if(note) note.innerHTML = "<b>你现在就在下载版</b>，导出 PDF、打印都正常。· 导出前先在「文件名」框里改好名字（默认谢永镇-简历，不用写后缀），点「导出 PDF」先生成文件（标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
     return;
   }
   if(!IS_SHARE){
     /* 不在分享页、也不在下载版（比如本地打开）：导出按钮照常显示，
        说明也按能直接导出写，别留分享版那套话 */
     var note2 = document.getElementById("toolbarNote");
-    if(note2) note2.innerHTML = "点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条。· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
+    if(note2) note2.innerHTML = "导出前先在「文件名」框里改好名字（默认谢永镇-简历，不用写后缀），点「导出 PDF」先生成文件（标准 A4），生成完页面下方会出现下载条。· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
   }
   /* 按下/聚焦/悬停时先把最新内容写进 href，真正点击时浏览器按
      真实链接在新标签打开（分享页里这样最不容易被拦），
@@ -1095,11 +1100,48 @@ document.getElementById("dlClose").addEventListener("click", function(){
      免得刚点完下载就关条、把还没开始的下载掐掉。 */
 });
 
+/* 导出前重命名：工具栏文件名框，默认「谢永镇-简历」，记 localStorage
+   下次打开还是上次的名字。导出时按输入名 + .pdf / .png 落文件，
+   下载条文案由 presentDownload 按实际文件名显示。 */
+var LS_EXPORT_NAME_KEY = "jianli-editor-export-name-v1";
+var DEFAULT_EXPORT_NAME = "谢永镇-简历";
+function sanitizeExportBase(raw){
+  var name = String(raw == null ? "" : raw).trim();
+  /* 去掉误写的 .pdf / .png 后缀（可重复写），免得导出成双后缀 */
+  while(/\.(pdf|png)$/i.test(name)) name = name.replace(/\.(pdf|png)$/i, "").trim();
+  /* 去掉文件名非法字符和首尾的点/空格；清完是空的就回退默认名 */
+  name = name.replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/^[\s.]+|[\s.]+$/g, "");
+  while(/\.(pdf|png)$/i.test(name)) name = name.replace(/\.(pdf|png)$/i, "").replace(/^[\s.]+|[\s.]+$/g, "");
+  return name || DEFAULT_EXPORT_NAME;
+}
+function getExportBaseName(){
+  var input = document.getElementById("exportName");
+  return sanitizeExportBase(input ? input.value : "");
+}
+(function initExportName(){
+  var input = document.getElementById("exportName");
+  if(!input) return;
+  try{
+    var saved = localStorage.getItem(LS_EXPORT_NAME_KEY);
+    if(saved !== null) input.value = sanitizeExportBase(saved);
+  }catch(e){}
+  input.addEventListener("input", function(){
+    try{ localStorage.setItem(LS_EXPORT_NAME_KEY, input.value); }catch(e){}
+  });
+  /* 失焦时把框里的名字收拾干净：去后缀、去非法字符、空了回默认，
+     让用户导出前看到的就是真正会用的文件名 */
+  input.addEventListener("change", function(){
+    input.value = sanitizeExportBase(input.value);
+    try{ localStorage.setItem(LS_EXPORT_NAME_KEY, input.value); }catch(e){}
+  });
+})();
+
 document.getElementById("btnPdf").addEventListener("click", function(){
   var btn = this;
   var paper = document.getElementById("resumePaper");
   if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，刷新页面再试；还不行就点「清缓存刷新」拉最新版"); return; }
   btn.disabled = true;
+  var exportFilename = getExportBaseName() + ".pdf";
   toast("正在生成 PDF…");
   var breaks = computeBreaks(); /* 分页点与预览红虚线完全一致 */
   var paperH = paper.offsetHeight;
@@ -1128,7 +1170,7 @@ document.getElementById("btnPdf").addEventListener("click", function(){
       pdf.addImage(slice.toDataURL("image/jpeg", 0.95), "JPEG", 0, yMm, 210, hMm);
       page++;
     }
-    presentDownload(pdf.output("blob"), "谢永镇-简历.pdf", "标准 A4，共 " + page + " 页");
+    presentDownload(pdf.output("blob"), exportFilename, "标准 A4，共 " + page + " 页");
     btn.disabled = false;
     toast("PDF 已生成，点下方按钮在新标签打开，再另存到本地；已经自动下载好了就不用点");
   }).catch(function(){
@@ -1143,6 +1185,7 @@ document.getElementById("btnPng").addEventListener("click", function(){
   var paper = document.getElementById("resumePaper");
   if(typeof html2canvas === "undefined"){ toast("图片导出组件没加载成功，请改用「导出 PDF」"); return; }
   btn.disabled = true;
+  var exportFilename = getExportBaseName() + ".png";
   toast("正在生成图片…");
   var ctx = withUnscaledPaper();
   html2canvas(paper, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function(canvas){
@@ -1151,12 +1194,12 @@ document.getElementById("btnPng").addEventListener("click", function(){
       canvas.toBlob(function(blob){
         btn.disabled = false;
         if(!blob){ toast("图片导出失败，请改用「导出 PDF」"); return; }
-        presentDownload(blob, "谢永镇-简历.png", "");
+        presentDownload(blob, exportFilename, "");
         toast("图片已生成，点下方按钮在新标签打开，再另存到本地；已经自动下载好了就不用点");
       }, "image/png");
     }else{
       btn.disabled = false;
-      presentDownload(canvas.toDataURL("image/png"), "谢永镇-简历.png", "");
+      presentDownload(canvas.toDataURL("image/png"), exportFilename, "");
       toast("图片已生成，点下方按钮在新标签打开，再另存到本地；已经自动下载好了就不用点");
     }
   }).catch(function(){
