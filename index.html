@@ -6,6 +6,20 @@
 <meta name="color-scheme" content="light" />
 <link rel="icon" href="data:," />
 <title>简历编辑器</title>
+<script>
+/* 分享版判定：在分享页 iframe 里、或域名是 muse.ai，都算分享版。
+   分享页外壳会拦下载，导出按钮点了也下不下来，所以分享版里直接
+   藏掉「导出 PDF」「导出图片」，只留红色「去下载导出」带内容去
+   GitHub Pages 下载版导出。下载版（顶层打开）导出按钮照常。
+   这段放 head 里、页面画出来之前就打标记，免得按钮先闪一下再消失。 */
+try{
+  if(window.self !== window.top || /(^|\.)muse\.ai$/.test(location.hostname)){
+    document.documentElement.className += " is-share";
+  }
+}catch(e){
+  document.documentElement.className += " is-share";
+}
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
@@ -27,7 +41,9 @@
   button.danger{color:var(--danger)}
   button.icon-btn{padding:0 8px;min-width:36px;font-size:12px}
   button.small{min-height:34px;padding:0 11px;font-size:12.5px;box-shadow:1.5px 1.5px 0 #111}
-  /* 「去下载版打开」是真链接（target=_blank）：分享页 iframe 里
+  /* 分享版里导出下不下来，藏掉导出 PDF / 图片，只留红色「去下载导出」 */
+  html.is-share #btnPdf,html.is-share #btnPng{display:none !important}
+  /* 「去下载导出」是真链接（target=_blank）：分享页 iframe 里
      window.open 容易被拦，亲手点的链接新标签打开实测能通 */
   a.toolbar-link{min-height:38px;cursor:pointer;border:1.5px solid #111;background:#c93b3b;border-radius:999px;padding:0 15px;font-size:13.5px;font-weight:900;color:#fff;display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap;box-shadow:2px 2px 0 #111;font-family:inherit;text-decoration:none;transition:transform .08s,box-shadow .08s}
   a.toolbar-link:hover{background:#dd4c4c}
@@ -205,9 +221,9 @@
   <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
-  <a id="btnGoDownload" class="toolbar-link" href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener" title="分享链接里下载会被外壳拦住。点这个会把你当前编辑的简历内容一起带到下载版（GitHub Pages），在那边导出 PDF、打印都正常">去下载版打开 ↗</a>
+  <a id="btnGoDownload" class="toolbar-link" href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener" title="分享版里下载会被外壳拦住，所以这里不放导出按钮。点这个会把你当前编辑的简历内容一起带到下载版（GitHub Pages），在那边导出 PDF、图片、打印都正常"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>去下载导出 ↗</a>
   <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
-  <div class="toolbar-note" id="toolbarNote"><b>下载下不下来？</b>分享链接里下载会被外壳拦住，点红色「去下载版打开」，会把你当前编辑的简历内容一起带过去，在下载版里导出 PDF、打印都正常。· 点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
+  <div class="toolbar-note" id="toolbarNote"><b>分享版里下载会被外壳拦住，所以这里不放导出按钮。</b>要导出 PDF、图片或打印，点红色「去下载导出」，会把你当前编辑的简历内容一起带到下载版，在那边导出、打印都正常。· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
@@ -655,7 +671,7 @@ function fitPaper(){
   });
   guides.innerHTML = gh;
   var pc = document.getElementById("pageCount");
-  if(pc) pc.innerHTML = "这张纸就是标准 A4（210×297mm），当前内容共 <b>" + pages + " 页</b>" + (state.density === "fit" ? "（紧凑版正好一页）" : "（标准版）") + "。红色虚线是分页位置，落在行与行之间、标题不会被切开，导出 PDF 就按这里切页。";
+  if(pc) pc.innerHTML = "这张纸就是标准 A4（210×297mm），当前内容共 <b>" + pages + " 页</b>" + (state.density === "fit" ? "（紧凑版正好一页）" : "（标准版）") + "。红色虚线是分页位置，落在行与行之间、标题不会被切开，" + (typeof IS_SHARE !== "undefined" && IS_SHARE ? "去下载版导出 PDF 就按这里切页。" : "导出 PDF 就按这里切页。");
 }
 window.addEventListener("resize", fitPaper);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setTimeout(fitPaper, 50); });
@@ -860,7 +876,7 @@ function withUnscaledPaper(fn){
 
 document.getElementById("btnSave").addEventListener("click", function(){ manualSave(); });
 
-/* ============ 去下载版打开：把当前简历编码进 URL hash 带过去 ============
+/* ============ 去下载导出：把当前简历编码进 URL hash 带过去 ============
    分享页 iframe 外壳拦下载，GitHub Pages 版下载/打印都正常，但两个
    域名的 localStorage 不互通，内容不会自己跟过去。所以点按钮时把
    当前 state 编码进 hash（base64url 的 UTF-8 JSON，中文不乱码，
@@ -868,6 +884,9 @@ document.getElementById("btnSave").addEventListener("click", function(){ manualS
    检测到 hash 里有数据就自动导入、存 localStorage、清掉 hash。 */
 var DOWNLOAD_URL = "https://123sssdd.github.io/resume-editor/";
 var IS_DOWNLOAD_SITE = location.hostname === "123sssdd.github.io";
+/* 分享版标记由 head 里那段脚本在页面画出来之前打好（iframe 或 muse.ai）；
+   分享版里导出 PDF / 图片按钮已被 CSS 藏掉，只留红色「去下载导出」 */
+var IS_SHARE = document.documentElement.classList.contains("is-share");
 function encodeDataForUrl(data){
   var bytes = new TextEncoder().encode(JSON.stringify(data));
   var bin = "";
@@ -916,6 +935,12 @@ function refreshGoDownloadHref(){
     if(note) note.innerHTML = "<b>你现在就在下载版</b>，导出 PDF、打印都正常。· 点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
     return;
   }
+  if(!IS_SHARE){
+    /* 不在分享页、也不在下载版（比如本地打开）：导出按钮照常显示，
+       说明也按能直接导出写，别留分享版那套话 */
+    var note2 = document.getElementById("toolbarNote");
+    if(note2) note2.innerHTML = "点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条。· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
+  }
   /* 按下/聚焦/悬停时先把最新内容写进 href，真正点击时浏览器按
      真实链接在新标签打开（分享页里这样最不容易被拦），
      右键复制链接拿到的也是带数据的地址 */
@@ -930,7 +955,7 @@ function refreshGoDownloadHref(){
   });
 })();
 
-/* 加载时 hash 里带了数据（从分享页点「去下载版打开」过来的）：
+/* 加载时 hash 里带了数据（从分享页点「去下载导出」过来的）：
    自动导入为当前简历并存本机，然后清掉 hash，免得刷新重复导入。
    本机已有不同数据时先弹窗确认，别一声不吭把人家改好的覆盖了。 */
 function checkHashImport(){
@@ -943,7 +968,7 @@ function checkHashImport(){
     incoming = sanitizeData(incoming);
   }catch(e){
     clearHash();
-    toast("链接里带过来的简历数据读不出来，没动你现在的内容；回分享页再点一次「去下载版打开」试试");
+    toast("链接里带过来的简历数据读不出来，没动你现在的内容；回分享页再点一次「去下载导出」试试");
     return;
   }
   function clearHash(){
@@ -960,7 +985,7 @@ function checkHashImport(){
     toast("已把分享页里编辑的简历带过来了，现在点「导出 PDF」就能正常下载");
   }
   if(hadLocalData && JSON.stringify(state) !== JSON.stringify(incoming)){
-    showConfirm("链接里带过来一份简历（从分享页点「去下载版打开」带来的），和这台浏览器里现在存的不一样。用带过来的这份覆盖现在的吗？", applyIncoming, "用带过来的覆盖");
+    showConfirm("链接里带过来一份简历（从分享页点「去下载导出」带来的），和这台浏览器里现在存的不一样。用带过来的这份覆盖现在的吗？", applyIncoming, "用带过来的覆盖");
     /* 点取消时也要清 hash，不然刷新又弹一遍 */
     document.getElementById("modalCancel").addEventListener("click", clearHash, { once: true });
   }else{
@@ -1042,7 +1067,7 @@ function presentDownload(blobOrUrl, filename, metaText){
   document.getElementById("dlTitle").textContent = "文件已生成：" + filename + (metaText ? "（" + metaText + "）" : "");
   document.getElementById("dlHint").textContent = IS_DOWNLOAD_SITE
     ? "点右边按钮会在新标签页打开这个文件，打开后再另存到本地（PDF 在阅读器里点下载图标存，图片右键另存）。如果已经自动下载好了，就不用点了。"
-    : "点右边按钮会在新标签页打开这个文件，打开后再另存到本地。如果还是下不下来，就点页面上方红色「去下载版打开」，带内容过去那边下载。";
+    : "点右边按钮会在新标签页打开这个文件，打开后再另存到本地。如果还是下不下来，就点页面上方红色「去下载导出」，带内容过去那边下载。";
   link.href = url;
   link.removeAttribute("download");
   link.setAttribute("target", "_blank");
