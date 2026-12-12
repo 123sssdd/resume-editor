@@ -199,7 +199,6 @@
   <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
-  <button id="btnPrint" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">打印（A4）</button>
   <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
   <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮亲手下载到本地（有些浏览器会拦自动下载，亲手点的不会被拦）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
@@ -1016,19 +1015,6 @@ document.getElementById("btnPng").addEventListener("click", function(){
     btn.disabled = false;
     toast("图片导出失败，请改用「导出 PDF」");
   });
-});
-
-document.getElementById("btnPrint").addEventListener("click", function(){
-  /* 分享链接里简历装在外壳的固定高度框里，直接按 Cmd+P 浏览器只打
-     框里露出的那一截，标准版两页会被截成一页（2026-12-12 实测复现）；
-     程序调打印在沙盒壳里也是死的。所以打印走生成 PDF 这条路：
-     和「导出 PDF」同一套分页（断点落在行间），标准 A4、完整不截断，
-     下载后打开文件打印即可。单独打开编辑器页面时 Cmd+P 也能打，
-     设置选 A4、每版 1 页、边距「无」、缩放 100%。 */
-  var pages = computeBreaks().length + 1;
-  showConfirm("直接按 Cmd+P 打印会被浏览器外壳截成一页，所以这里直接生成标准 A4 打印版 PDF（当前共 " + pages + " 页，完整不截断），下载后打开文件就能打印。打印时纸张选 A4、每版打印页数选 1、缩放选 100%（选成每版 2 页会缩成一半大小）。", function(){
-    document.getElementById("btnPdf").click();
-  }, "生成打印版 PDF");
 });
 
 document.getElementById("btnExportJson").addEventListener("click", function(){
