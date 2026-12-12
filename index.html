@@ -8,9 +8,9 @@
 <title>简历编辑器</title>
 <script>
 /* 分享版判定：在分享页 iframe 里、或域名是 muse.ai，都算分享版。
-   分享页外壳会拦下载，导出按钮点了也下不下来，所以分享版里直接
-   藏掉「导出 PDF」「导出图片」，只留红色「去下载导出」带内容去
-   GitHub Pages 下载版导出。下载版（顶层打开）导出按钮照常。
+   分享页外壳会拦下载，所以分享版里藏掉「导出 PDF」「导出图片」
+   和文件名框；改完简历点「导出 JSON」复制数据，去 GitHub Pages
+   下载版粘贴导入再导出 PDF。下载版（顶层打开）导出按钮照常。
    这段放 head 里、页面画出来之前就打标记，免得按钮先闪一下再消失。 */
 try{
   if(window.self !== window.top || /(^|\.)muse\.ai$/.test(location.hostname)){
@@ -41,18 +41,13 @@ try{
   button.danger{color:var(--danger)}
   button.icon-btn{padding:0 8px;min-width:36px;font-size:12px}
   button.small{min-height:34px;padding:0 11px;font-size:12.5px;box-shadow:1.5px 1.5px 0 #111}
-  /* 分享版里导出下不下来，藏掉导出 PDF / 图片，只留红色「去下载导出」 */
+  /* 分享版里导出下不下来，藏掉导出 PDF / 图片和文件名框，靠导出 JSON 复制粘贴去下载版 */
   html.is-share #btnPdf,html.is-share #btnPng,html.is-share .export-name{display:none !important}
   /* 导出前重命名：文件名输入框，紧挨导出按钮 */
   .export-name{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;white-space:nowrap}
   .export-name input{width:min(176px,58vw);min-height:38px;border:1.5px solid #111;border-radius:999px;padding:0 13px;font-size:13.5px;font-weight:700;font-family:inherit;background:#fffef9;color:var(--text);box-shadow:2px 2px 0 #111}
   .export-name input:focus{outline:2.5px solid var(--accent);outline-offset:1px}
-  /* 「去下载导出」是真链接（target=_blank）：分享页 iframe 里
-     window.open 容易被拦，亲手点的链接新标签打开实测能通 */
-  a.toolbar-link{min-height:38px;cursor:pointer;border:1.5px solid #111;background:#c93b3b;border-radius:999px;padding:0 15px;font-size:13.5px;font-weight:900;color:#fff;display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap;box-shadow:2px 2px 0 #111;font-family:inherit;text-decoration:none;transition:transform .08s,box-shadow .08s}
-  a.toolbar-link:hover{background:#dd4c4c}
-  a.toolbar-link:active{transform:translate(2px,2px);box-shadow:0 0 0 #111}
-  a.toolbar-link.is-here{background:#fffdf6;color:var(--muted);cursor:default;box-shadow:1.5px 1.5px 0 #111}
+  .toolbar-note a{color:#1d5fa8;font-weight:800;word-break:break-all}
 
   /* ---------- Toolbar ---------- */
   .toolbar{position:sticky;top:0;z-index:50;background:#fdf8ec;border-bottom:1.5px solid #111;padding:11px 16px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
@@ -175,7 +170,12 @@ try{
   .modal-mask.show{display:flex}
   .modal{background:#fffdf6;border:1.5px solid #111;border-radius:12px;box-shadow:4px 4px 0 #111;max-width:400px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
   .modal p{margin:0 0 16px;font-size:14px;line-height:1.7}
-  .modal .mrow{display:flex;gap:8px;justify-content:flex-end}
+  .modal .mrow{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  .modal-wide{max-width:560px}
+  .modal .modal-title{font-size:16px;font-weight:900;margin:0 0 6px}
+  .modal .modal-hint{margin:0 0 12px;font-size:13px;line-height:1.65;color:var(--muted)}
+  .modal textarea{width:100%;min-height:180px;border:1.5px solid #111;border-radius:10px;padding:10px 11px;font-size:12.5px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#fffef9;color:var(--text);resize:vertical;margin-bottom:14px}
+  .modal textarea:focus{outline:2.5px solid var(--accent);outline-offset:1px}
 
   /* ---------- Print: only the paper ---------- */
   @page{size:A4;margin:0}
@@ -220,15 +220,14 @@ try{
   <span class="unsaved-badge" id="unsavedHint" role="status">● 有未保存修改</span>
   <label class="toolbar-switch"><input type="checkbox" id="chkAutoSave" checked> 自动保存</label>
   <button id="btnSave" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111;color:#111">保存</button>
-  <button id="btnImport" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导入 JSON</button>
-  <button id="btnExportJson" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导出 JSON</button>
+  <button id="btnImport" title="粘贴 JSON 文本导入，或选 JSON 文件导入" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导入 JSON</button>
+  <button id="btnExportJson" title="把简历 JSON 复制到剪贴板，去下载版粘贴导入；同时尝试下载 JSON 文件" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导出 JSON</button>
   <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
   <label class="export-name">文件名<input type="text" id="exportName" value="谢永镇-简历" aria-label="导出文件名（不用写后缀）" title="导出 PDF / 图片时用的文件名，不用写 .pdf / .png 后缀，导出前改好就行" autocomplete="off" spellcheck="false"></label>
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
-  <a id="btnGoDownload" class="toolbar-link" href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener" title="分享版里下载会被外壳拦住，所以这里不放导出按钮。点这个会把你当前编辑的简历内容一起带到下载版（GitHub Pages），在那边导出 PDF、图片、打印都正常"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" style="flex:0 0 auto"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>去下载导出 ↗</a>
   <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
-  <div class="toolbar-note" id="toolbarNote"><b>分享版里下载会被外壳拦住，所以这里不放导出按钮。</b>要导出 PDF、图片或打印，点红色「去下载导出」，会把你当前编辑的简历内容一起带到下载版，在那边导出、打印都正常。· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
+  <div class="toolbar-note" id="toolbarNote"><b>新流程：在空间里改简历，点「导出 JSON」把数据复制下来，再去下载版粘贴导入、导出 PDF。</b>分享版里下载会被外壳拦住，所以这里不放导出 PDF / 图片按钮。下载版地址：<a href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener">https://123sssdd.github.io/resume-editor/</a> ，到那边点「导入 JSON」，把复制的内容粘贴进去导入，再改文件名、导出 PDF。·「导出 JSON」同时也会尝试下载文件，下载被拦时靠复制粘贴就行 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
@@ -261,6 +260,18 @@ try{
     <div class="mrow">
       <button id="modalCancel">取消</button>
       <button id="modalOk" class="primary">确定</button>
+    </div>
+  </div>
+</div>
+<div class="modal-mask" id="jsonModalMask">
+  <div class="modal modal-wide">
+    <p class="modal-title" id="jsonModalTitle">导入 JSON</p>
+    <p class="modal-hint" id="jsonModalHint">把在空间里点「导出 JSON」复制的内容粘贴到下面，再点「导入这段 JSON」。也可以选 JSON 文件导入。</p>
+    <textarea id="jsonModalText" aria-label="简历 JSON 文本" placeholder="把复制的 JSON 粘贴到这里" spellcheck="false"></textarea>
+    <div class="mrow">
+      <button id="jsonModalFile">选文件导入</button>
+      <button id="jsonModalCancel">取消</button>
+      <button id="jsonModalOk" class="primary">导入这段 JSON</button>
     </div>
   </div>
 </div>
@@ -386,11 +397,10 @@ function sanitizeData(d){
   if(d && d.photo && !/^data:image\/(png|jpe?g|gif|webp);base64,/.test(d.photo)) d.photo = "";
   return d;
 }
-var hadLocalData = false; /* 本机这个域名下原来有没有存过简历（hash 导入时判断要不要先确认） */
 function load(){
   try{
     var raw = localStorage.getItem(LS_KEY);
-    if(raw){ var d = JSON.parse(raw); if(d && d.sections){ state = sanitizeData(d); hadLocalData = true; return; } }
+    if(raw){ var d = JSON.parse(raw); if(d && d.sections){ state = sanitizeData(d); return; } }
   }catch(e){}
   state = defaultData();
 }
@@ -676,7 +686,7 @@ function fitPaper(){
   });
   guides.innerHTML = gh;
   var pc = document.getElementById("pageCount");
-  if(pc) pc.innerHTML = "这张纸就是标准 A4（210×297mm），当前内容共 <b>" + pages + " 页</b>" + (state.density === "fit" ? "（紧凑版正好一页）" : "（标准版）") + "。红色虚线是分页位置，落在行与行之间、标题不会被切开，" + (typeof IS_SHARE !== "undefined" && IS_SHARE ? "去下载版导出 PDF 就按这里切页。" : "导出 PDF 就按这里切页。");
+  if(pc) pc.innerHTML = "这张纸就是标准 A4（210×297mm），当前内容共 <b>" + pages + " 页</b>" + (state.density === "fit" ? "（紧凑版正好一页）" : "（标准版）") + "。红色虚线是分页位置，落在行与行之间、标题不会被切开，" + (typeof IS_SHARE !== "undefined" && IS_SHARE ? "导出 JSON 复制去下载版粘贴导入后，导出 PDF 就按这里切页。" : "导出 PDF 就按这里切页。");
 }
 window.addEventListener("resize", fitPaper);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setTimeout(fitPaper, 50); });
@@ -881,123 +891,25 @@ function withUnscaledPaper(fn){
 
 document.getElementById("btnSave").addEventListener("click", function(){ manualSave(); });
 
-/* ============ 去下载导出：把当前简历编码进 URL hash 带过去 ============
-   分享页 iframe 外壳拦下载，GitHub Pages 版下载/打印都正常，但两个
-   域名的 localStorage 不互通，内容不会自己跟过去。所以点按钮时把
-   当前 state 编码进 hash（base64url 的 UTF-8 JSON，中文不乱码，
-   数据约 10KB 量级 URL 承受得住），新标签打开下载版；那边加载时
-   检测到 hash 里有数据就自动导入、存 localStorage、清掉 hash。 */
-var DOWNLOAD_URL = "https://123sssdd.github.io/resume-editor/";
+/* ============ 环境判定与工具栏说明 ============
+   分享版（iframe 或 muse.ai）里下载会被外壳拦，所以藏掉导出
+   PDF / 图片和文件名框（head 里已打 is-share 标记、CSS 隐藏）；
+   空间里改完点「导出 JSON」复制数据，去 GitHub Pages 下载版
+   点「导入 JSON」粘贴导入，再导出 PDF。两个域名之间不传数据，
+   靠用户自己复制粘贴搬运。 */
 var IS_DOWNLOAD_SITE = location.hostname === "123sssdd.github.io";
-/* 分享版标记由 head 里那段脚本在页面画出来之前打好（iframe 或 muse.ai）；
-   分享版里导出 PDF / 图片按钮已被 CSS 藏掉，只留红色「去下载导出」 */
 var IS_SHARE = document.documentElement.classList.contains("is-share");
-function encodeDataForUrl(data){
-  var bytes = new TextEncoder().encode(JSON.stringify(data));
-  var bin = "";
-  for(var i = 0; i < bytes.length; i += 8192){
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-  }
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function decodeDataFromUrl(s){
-  var b64 = s.replace(/-/g, "+").replace(/_/g, "/");
-  while(b64.length % 4) b64 += "=";
-  var bin = atob(b64);
-  var bytes = new Uint8Array(bin.length);
-  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-function refreshGoDownloadHref(){
-  var link = document.getElementById("btnGoDownload");
-  if(!link || IS_DOWNLOAD_SITE) return;
-  var encoded = encodeDataForUrl(state);
-  var photoDropped = false;
-  /* 证件照是 data URL，可能有几百 KB，塞进 URL 会超长。超了就先不带照片，
-     文字内容照常带过去，点的时候提醒用户到那边重新传照片 */
-  if(encoded.length > 60000 && state.photo){
-    var copy = JSON.parse(JSON.stringify(state));
-    copy.photo = "";
-    encoded = encodeDataForUrl(copy);
-    photoDropped = true;
-  }
-  link.href = DOWNLOAD_URL + "#d=" + encoded;
-  link._photoDropped = photoDropped;
-}
-(function initGoDownload(){
-  var link = document.getElementById("btnGoDownload");
-  if(!link) return;
+(function initToolbarNote(){
+  var note = document.getElementById("toolbarNote");
+  if(!note) return;
   if(IS_DOWNLOAD_SITE){
-    link.textContent = "✓ 已在下载版";
-    link.classList.add("is-here");
-    link.removeAttribute("target");
-    link.title = "你现在就在下载版，导出 PDF、打印都正常";
-    link.addEventListener("click", function(e){
-      e.preventDefault();
-      toast("你现在就在下载版，点「导出 PDF」就能正常下载，打印也正常");
-    });
-    var note = document.getElementById("toolbarNote");
-    if(note) note.innerHTML = "<b>你现在就在下载版</b>，导出 PDF、打印都正常。· 导出前先在「文件名」框里改好名字（默认谢永镇-简历，不用写后缀），点「导出 PDF」先生成文件（标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
-    return;
+    note.innerHTML = "<b>你现在就在下载版</b>，导出 PDF、打印都正常。在空间里改完简历后点「导出 JSON」复制数据，到这里点「导入 JSON」把内容粘贴进去导入，再改文件名、导出 PDF。下载版地址：<a href=\"https://123sssdd.github.io/resume-editor/\" target=\"_blank\" rel=\"noopener\">https://123sssdd.github.io/resume-editor/</a> · 导出前先在「文件名」框里改好名字（默认谢永镇-简历，不用写后缀），点「导出 PDF」先生成文件（标准 A4），生成完页面下方会出现下载条 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
+  }else if(!IS_SHARE){
+    /* 不在分享页、也不在下载版（比如本地打开）：导出按钮照常显示 */
+    note.innerHTML = "在空间里改完简历后点「导出 JSON」复制数据，去下载版 <a href=\"https://123sssdd.github.io/resume-editor/\" target=\"_blank\" rel=\"noopener\">https://123sssdd.github.io/resume-editor/</a> 点「导入 JSON」粘贴导入，再导出 PDF；这里也能直接导出。导出前先在「文件名」框里改好名字（默认谢永镇-简历，不用写后缀），点「导出 PDF」先生成文件（标准 A4），生成完页面下方会出现下载条。· 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
   }
-  if(!IS_SHARE){
-    /* 不在分享页、也不在下载版（比如本地打开）：导出按钮照常显示，
-       说明也按能直接导出写，别留分享版那套话 */
-    var note2 = document.getElementById("toolbarNote");
-    if(note2) note2.innerHTML = "导出前先在「文件名」框里改好名字（默认谢永镇-简历，不用写后缀），点「导出 PDF」先生成文件（标准 A4），生成完页面下方会出现下载条。· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
-  }
-  /* 按下/聚焦/悬停时先把最新内容写进 href，真正点击时浏览器按
-     真实链接在新标签打开（分享页里这样最不容易被拦），
-     右键复制链接拿到的也是带数据的地址 */
-  ["pointerdown", "mousedown", "focus", "mouseenter"].forEach(function(ev){
-    link.addEventListener(ev, refreshGoDownloadHref);
-  });
-  link.addEventListener("click", function(){
-    refreshGoDownloadHref();
-    toast(link._photoDropped
-      ? "正在带内容去下载版（证件照太大没带过去，到那边重新上传一下）；那边导出、打印都正常"
-      : "正在带当前简历内容去下载版，那边导出 PDF、打印都正常");
-  });
+  /* 分享版用 HTML 里写好的新流程说明，不用改 */
 })();
-
-/* 加载时 hash 里带了数据（从分享页点「去下载导出」过来的）：
-   自动导入为当前简历并存本机，然后清掉 hash，免得刷新重复导入。
-   本机已有不同数据时先弹窗确认，别一声不吭把人家改好的覆盖了。 */
-function checkHashImport(){
-  var m = /[#&]d=([A-Za-z0-9\-_]+)/.exec(location.hash || "");
-  if(!m) return;
-  var incoming = null;
-  try{
-    incoming = decodeDataFromUrl(m[1]);
-    if(!incoming || !incoming.sections) throw new Error("bad");
-    incoming = sanitizeData(incoming);
-  }catch(e){
-    clearHash();
-    toast("链接里带过来的简历数据读不出来，没动你现在的内容；回分享页再点一次「去下载导出」试试");
-    return;
-  }
-  function clearHash(){
-    try{ history.replaceState(null, "", location.pathname + location.search); }
-    catch(e){ location.hash = ""; }
-  }
-  function applyIncoming(){
-    state = incoming;
-    clearTimeout(saveTimer);
-    persistNow();
-    hadLocalData = true;
-    renderEditor(); renderPreview();
-    clearHash();
-    toast("已把分享页里编辑的简历带过来了，现在点「导出 PDF」就能正常下载");
-  }
-  if(hadLocalData && JSON.stringify(state) !== JSON.stringify(incoming)){
-    showConfirm("链接里带过来一份简历（从分享页点「去下载导出」带来的），和这台浏览器里现在存的不一样。用带过来的这份覆盖现在的吗？", applyIncoming, "用带过来的覆盖");
-    /* 点取消时也要清 hash，不然刷新又弹一遍 */
-    document.getElementById("modalCancel").addEventListener("click", clearHash, { once: true });
-  }else{
-    applyIncoming();
-  }
-}
-window.addEventListener("hashchange", checkHashImport);
 
 /* 清缓存刷新：GitHub Pages 给页面发 Cache-Control max-age=600，
    浏览器 10 分钟内会直接用缓存的旧页面，看着像没更新。
@@ -1007,7 +919,7 @@ function clearCacheReload(){
   /* 先把当前内容落盘（含自动保存还没到点的那一下），刷新后接着显示，不丢字 */
   clearTimeout(saveTimer);
   persistNow();
-  location.href = location.pathname + "?v=" + Date.now();
+  location.search = "?v=" + Date.now();
 }
 document.getElementById("btnClearCache").addEventListener("click", function(){
   if(!autoSaveEnabled && isDirty){
@@ -1072,7 +984,7 @@ function presentDownload(blobOrUrl, filename, metaText){
   document.getElementById("dlTitle").textContent = "文件已生成：" + filename + (metaText ? "（" + metaText + "）" : "");
   document.getElementById("dlHint").textContent = IS_DOWNLOAD_SITE
     ? "点右边按钮会在新标签页打开这个文件，打开后再另存到本地（PDF 在阅读器里点下载图标存，图片右键另存）。如果已经自动下载好了，就不用点了。"
-    : "点右边按钮会在新标签页打开这个文件，打开后再另存到本地。如果还是下不下来，就点页面上方红色「去下载导出」，带内容过去那边下载。";
+    : "点右边按钮会在新标签页打开这个文件，打开后再另存到本地。如果还是下不下来，就点「导出 JSON」复制数据，去下载版粘贴导入后再导出。";
   link.href = url;
   link.removeAttribute("download");
   link.setAttribute("target", "_blank");
@@ -1209,21 +1121,118 @@ document.getElementById("btnPng").addEventListener("click", function(){
   });
 });
 
+/* 导出 JSON 双通道：先复制到剪贴板（分享版下载被拦时靠这个把数据
+   搬去下载版粘贴导入），同时照常尝试下载 JSON 文件。复制被浏览器
+   拒了就弹窗把 JSON 摆出来，让用户手动全选复制，不至于卡死。 */
+var jsonModalMode = "import";
+function openJsonModal(mode, text){
+  jsonModalMode = mode;
+  var title = document.getElementById("jsonModalTitle");
+  var hint = document.getElementById("jsonModalHint");
+  var area = document.getElementById("jsonModalText");
+  var fileBtn = document.getElementById("jsonModalFile");
+  var okBtn = document.getElementById("jsonModalOk");
+  var cancelBtn = document.getElementById("jsonModalCancel");
+  if(mode === "copy"){
+    title.textContent = "手动复制 JSON";
+    hint.textContent = "浏览器没让页面自动复制。点「全选并复制」，或自己全选下面这段复制，再去下载版点「导入 JSON」粘贴导入。";
+    area.value = text || "";
+    area.readOnly = true;
+    fileBtn.style.display = "none";
+    okBtn.textContent = "全选并复制";
+    cancelBtn.textContent = "关闭";
+  }else{
+    title.textContent = "导入 JSON";
+    hint.textContent = "把在空间里点「导出 JSON」复制的内容粘贴到下面，再点「导入这段 JSON」。也可以选 JSON 文件导入。";
+    area.value = "";
+    area.readOnly = false;
+    fileBtn.style.display = "";
+    okBtn.textContent = "导入这段 JSON";
+    cancelBtn.textContent = "取消";
+  }
+  document.getElementById("jsonModalMask").classList.add("show");
+  setTimeout(function(){ area.focus(); if(mode === "copy") area.select(); }, 30);
+}
+function closeJsonModal(){
+  document.getElementById("jsonModalMask").classList.remove("show");
+}
+function applyImportedJsonText(text){
+  var d = JSON.parse(text);
+  if(!d || !d.sections) throw new Error("bad");
+  state = sanitizeData(d);
+  renderEditor(); renderPreview(); save();
+}
+function copyTextFallback(text){
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "0"; ta.style.left = "0"; ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  var ok = false;
+  try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
 document.getElementById("btnExportJson").addEventListener("click", function(){
-  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-  downloadBlob(blob, (state.name || "简历") + "-简历数据.json");
-  toast("数据已导出，换设备时用它导入就能恢复");
+  var jsonText = JSON.stringify(state, null, 2);
+  function copyDone(ok){
+    if(ok){
+      toast("已复制，去下载版粘贴导入（同时也尝试了下载 JSON 文件）");
+    }else{
+      openJsonModal("copy", jsonText);
+      toast("自动复制被浏览器拦了，手动复制弹窗里的 JSON，去下载版粘贴导入");
+    }
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(jsonText).then(
+      function(){ copyDone(true); },
+      function(){ copyDone(copyTextFallback(jsonText)); }
+    );
+  }else{
+    copyDone(copyTextFallback(jsonText));
+  }
+  /* 第二通道：照常尝试下载文件，分享版被拦也不影响复制那条路 */
+  try{
+    var blob = new Blob([jsonText], { type: "application/json" });
+    downloadBlob(blob, (state.name || "简历") + "-简历数据.json");
+  }catch(e){}
 });
 
-document.getElementById("btnImport").addEventListener("click", function(){ document.getElementById("fileImport").click(); });
+document.getElementById("btnImport").addEventListener("click", function(){ openJsonModal("import"); });
+document.getElementById("jsonModalCancel").addEventListener("click", closeJsonModal);
+document.getElementById("jsonModalFile").addEventListener("click", function(){
+  closeJsonModal();
+  document.getElementById("fileImport").click();
+});
+document.getElementById("jsonModalOk").addEventListener("click", function(){
+  var area = document.getElementById("jsonModalText");
+  if(jsonModalMode === "copy"){
+    area.focus(); area.select();
+    var ok = false;
+    try{ ok = document.execCommand("copy"); }catch(e){ ok = false; }
+    toast(ok ? "已复制，去下载版粘贴导入" : "已全选，按 Ctrl+C / Cmd+C 复制，再去下载版粘贴导入");
+    if(ok) closeJsonModal();
+    return;
+  }
+  var text = area.value.trim();
+  if(!text){ toast("先把复制的 JSON 粘贴到文本框里，再点导入"); area.focus(); return; }
+  try{
+    applyImportedJsonText(text);
+    closeJsonModal();
+    toast(IS_DOWNLOAD_SITE ? "导入成功，现在改文件名、点「导出 PDF」就行" : "导入成功");
+  }catch(e){
+    toast("这段不是有效的简历数据 JSON，检查一下是不是粘贴完整了");
+  }
+});
 document.getElementById("fileImport").addEventListener("change", function(){
   var f = this.files[0]; if(!f) return;
   var r = new FileReader();
   r.onload = function(){
     try{
-      var d = JSON.parse(r.result);
-      if(!d || !d.sections) throw new Error("bad");
-      state = sanitizeData(d); renderEditor(); renderPreview(); save(); toast("导入成功");
+      applyImportedJsonText(r.result);
+      toast("导入成功");
     }catch(e){ toast("这个文件不是有效的简历数据 JSON"); }
   };
   r.readAsText(f);
@@ -1249,7 +1258,6 @@ load();
 renderEditor();
 renderPreview();
 updateSaveUI();
-checkHashImport();
 setTimeout(fitPaper, 60);
 setTimeout(fitPaper, 400);
 })();
