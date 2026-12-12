@@ -220,7 +220,7 @@ try{
   <span class="unsaved-badge" id="unsavedHint" role="status">● 有未保存修改</span>
   <label class="toolbar-switch"><input type="checkbox" id="chkAutoSave" checked> 自动保存</label>
   <button id="btnSave" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111;color:#111">保存</button>
-  <button id="btnImport" title="粘贴 JSON 文本导入，或选 JSON 文件导入" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导入 JSON</button>
+  <button id="btnImport" title="粘贴 JSON 文本导入" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导入 JSON</button>
   <button id="btnExportJson" title="把简历 JSON 复制到剪贴板，去下载版粘贴导入" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导出 JSON</button>
   <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
   <label class="export-name">文件名<input type="text" id="exportName" value="谢永镇-简历" aria-label="导出文件名（不用写后缀）" title="导出 PDF / 图片时用的文件名，不用写 .pdf / .png 后缀，导出前改好就行" autocomplete="off" spellcheck="false"></label>
@@ -228,7 +228,6 @@ try{
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
   <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
   <div class="toolbar-note" id="toolbarNote"><b>新流程：在空间里改简历，点「导出 JSON」把数据复制下来，再去下载版粘贴导入、导出 PDF。</b>分享版里下载会被外壳拦住，所以这里不放导出 PDF / 图片按钮。下载版地址：<a href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener">https://123sssdd.github.io/resume-editor/</a> ，到那边点「导入 JSON」，把复制的内容粘贴进去导入，再改文件名、导出 PDF。· 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
-  <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
 
@@ -266,10 +265,9 @@ try{
 <div class="modal-mask" id="jsonModalMask">
   <div class="modal modal-wide">
     <p class="modal-title" id="jsonModalTitle">导入 JSON</p>
-    <p class="modal-hint" id="jsonModalHint">把在空间里点「导出 JSON」复制的内容粘贴到下面，再点「导入这段 JSON」。也可以选 JSON 文件导入。</p>
+    <p class="modal-hint" id="jsonModalHint">把在空间里点「导出 JSON」复制的内容粘贴到下面，再点「导入这段 JSON」。</p>
     <textarea id="jsonModalText" aria-label="简历 JSON 文本" placeholder="把复制的 JSON 粘贴到这里" spellcheck="false"></textarea>
     <div class="mrow">
-      <button id="jsonModalFile">选文件导入</button>
       <button id="jsonModalCancel">取消</button>
       <button id="jsonModalOk" class="primary">导入这段 JSON</button>
     </div>
@@ -1112,7 +1110,6 @@ function openJsonModal(mode, text){
   var title = document.getElementById("jsonModalTitle");
   var hint = document.getElementById("jsonModalHint");
   var area = document.getElementById("jsonModalText");
-  var fileBtn = document.getElementById("jsonModalFile");
   var okBtn = document.getElementById("jsonModalOk");
   var cancelBtn = document.getElementById("jsonModalCancel");
   if(mode === "copy"){
@@ -1120,15 +1117,13 @@ function openJsonModal(mode, text){
     hint.textContent = "浏览器没让页面自动复制。点「全选并复制」，或自己全选下面这段复制，再去下载版点「导入 JSON」粘贴导入。";
     area.value = text || "";
     area.readOnly = true;
-    fileBtn.style.display = "none";
     okBtn.textContent = "全选并复制";
     cancelBtn.textContent = "关闭";
   }else{
     title.textContent = "导入 JSON";
-    hint.textContent = "把在空间里点「导出 JSON」复制的内容粘贴到下面，再点「导入这段 JSON」。也可以选 JSON 文件导入。";
+    hint.textContent = "把在空间里点「导出 JSON」复制的内容粘贴到下面，再点「导入这段 JSON」。";
     area.value = "";
     area.readOnly = false;
-    fileBtn.style.display = "";
     okBtn.textContent = "导入这段 JSON";
     cancelBtn.textContent = "取消";
   }
@@ -1179,10 +1174,6 @@ document.getElementById("btnExportJson").addEventListener("click", function(){
 
 document.getElementById("btnImport").addEventListener("click", function(){ openJsonModal("import"); });
 document.getElementById("jsonModalCancel").addEventListener("click", closeJsonModal);
-document.getElementById("jsonModalFile").addEventListener("click", function(){
-  closeJsonModal();
-  document.getElementById("fileImport").click();
-});
 document.getElementById("jsonModalOk").addEventListener("click", function(){
   var area = document.getElementById("jsonModalText");
   if(jsonModalMode === "copy"){
@@ -1203,19 +1194,6 @@ document.getElementById("jsonModalOk").addEventListener("click", function(){
     toast("这段不是有效的简历数据 JSON，检查一下是不是粘贴完整了");
   }
 });
-document.getElementById("fileImport").addEventListener("change", function(){
-  var f = this.files[0]; if(!f) return;
-  var r = new FileReader();
-  r.onload = function(){
-    try{
-      applyImportedJsonText(r.result);
-      toast("导入成功");
-    }catch(e){ toast("这个文件不是有效的简历数据 JSON"); }
-  };
-  r.readAsText(f);
-  this.value = "";
-});
-
 document.getElementById("btnReset").addEventListener("click", function(){
   showConfirm("恢复成最初那份简历吗？你改过的内容会被覆盖，建议先导出 JSON 备份。", function(){
     state = defaultData(); renderEditor(); renderPreview(); save(); toast("已恢复初始简历");
