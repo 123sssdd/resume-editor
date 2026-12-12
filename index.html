@@ -10,76 +10,81 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
   :root{
-    --bg:#eef0f2; --panel:#ffffff; --line:#e2e5e9; --text:#1a1d21; --muted:#6b7280;
-    --accent:#111111; --accent2:#2563eb; --danger:#dc2626; --radius:10px;
+    --bg:#fdf8ec; --panel:#fffdf6; --line:#1a1a1a; --text:#1a1a1a; --muted:#6b6250;
+    --accent:#5b9fe9; --accent2:#5b9fe9; --yellow:#ffe9a8; --danger:#c93b3b; --radius:12px;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;}
-  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:36px}
-  button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;font-size:13px;font-weight:600;color:var(--text);display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap}
-  button:hover{border-color:#c4c9d1;background:#f8f9fa}
-  button.primary{background:#111;color:#fff;border-color:#111}
-  button.primary:hover{background:#222}
-  button.blue{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+  html,body{margin:0;padding:0;background-color:var(--bg);background-image:radial-gradient(#e7dab9 1.2px,transparent 1.35px);background-size:22px 22px;color:var(--text);font-family:"LXGW WenKai TC","Kaiti SC","STKaiti","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;}
+  button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:38px}
+  button{cursor:pointer;border:1.5px solid #111;background:#fffdf6;border-radius:999px;padding:0 15px;font-size:13.5px;font-weight:700;color:var(--text);display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap;box-shadow:2px 2px 0 #111;font-family:inherit;transition:transform .08s,box-shadow .08s}
+  button:hover{background:var(--yellow)}
+  button:active{transform:translate(2px,2px);box-shadow:0 0 0 #111}
+  button:disabled{opacity:.55;cursor:wait;transform:none}
+  button.primary{background:var(--accent);color:#111;border-color:#111}
+  button.primary:hover{background:#7db3ee}
+  button.blue{background:var(--yellow);color:#111;border-color:#111}
+  button.blue:hover{background:#ffdf85}
   button.danger{color:var(--danger)}
   button.icon-btn{padding:0 8px;min-width:36px;font-size:12px}
-  button.small{min-height:32px;padding:0 10px;font-size:12px}
+  button.small{min-height:34px;padding:0 11px;font-size:12.5px;box-shadow:1.5px 1.5px 0 #111}
 
   /* ---------- Toolbar ---------- */
-  .toolbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-  .toolbar .brand{font-size:17px;font-weight:800;margin-right:4px;letter-spacing:.02em}
-  .toolbar .brand span{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+  .toolbar{position:sticky;top:0;z-index:50;background:#fdf8ec;border-bottom:1.5px solid #111;padding:11px 16px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .toolbar .brand{font-size:19px;font-weight:900;margin-right:4px;letter-spacing:.03em}
+  .toolbar .brand span{font-weight:700;color:#111;font-size:12px;margin-left:9px;background:var(--yellow);border:1.5px solid #111;border-radius:999px;padding:2px 9px;box-shadow:1.5px 1.5px 0 #111}
   .toolbar .spacer{flex:1}
   .save-hint{font-size:12px;color:var(--muted)}
   .toolbar-switch{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;padding:6px 4px;white-space:nowrap}
-  .toolbar-switch input{width:17px;height:17px;accent-color:#111;cursor:pointer;flex:0 0 auto}
-  .unsaved-badge{display:none;font-size:12px;font-weight:700;color:#92400e;background:#fef3c7;border:1px solid #f59e0b;padding:5px 9px;border-radius:20px;white-space:nowrap;align-items:center}
+  .toolbar-switch input{width:18px;height:18px;accent-color:#5b9fe9;cursor:pointer;flex:0 0 auto}
+  .unsaved-badge{display:none;font-size:12px;font-weight:800;color:#111;background:var(--yellow);border:1.5px solid #111;padding:5px 10px;border-radius:20px;white-space:nowrap;align-items:center;box-shadow:1.5px 1.5px 0 #111}
   .unsaved-badge.show{display:inline-flex}
   .toolbar-note{flex-basis:100%;font-size:12px;color:var(--muted);line-height:1.5}
   @media(max-width:640px){ .toolbar .brand span{display:none} .save-hint{display:none} }
 
   /* ---------- Layout ---------- */
   .layout{display:flex;gap:0;align-items:flex-start;max-width:1720px;margin:0 auto}
-  .editor{width:400px;flex:0 0 400px;height:calc(100vh - 57px);overflow-y:auto;padding:14px 14px 60px;background:#f7f8f9;border-right:1px solid var(--line)}
+  .editor{width:408px;flex:0 0 408px;height:calc(100vh - 62px);overflow-y:auto;padding:16px 15px 60px;background:transparent;border-right:1.5px dashed #111}
   .preview-wrap{flex:1;min-width:0;padding:22px 16px 60px;overflow-x:hidden}
   @media(max-width:900px){
     .layout{flex-direction:column}
-    .editor{width:100%;flex:none;height:auto;overflow:visible;border-right:none;border-bottom:1px solid var(--line)}
+    .editor{width:100%;flex:none;height:auto;overflow:visible;border-right:none;border-bottom:1.5px dashed #111}
     .preview-wrap{width:100%}
   }
 
   /* ---------- Editor cards ---------- */
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
-  .card-head{display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer;user-select:none;background:#fff}
-  .card-head:hover{background:#fafbfc}
+  .card{background:var(--panel);border:1.5px solid #111;border-radius:12px;margin-bottom:15px;overflow:hidden;box-shadow:3px 3px 0 #111}
+  .card-head{display:flex;align-items:center;gap:8px;padding:11px 13px;cursor:pointer;user-select:none;background:#fff0c2;border-bottom:1.5px solid #111}
+  .editor .card:nth-child(odd) .card-head{background:#dcecfb}
+  .card.closed .card-head{border-bottom:none}
+  .card-head:hover{filter:brightness(1.03)}
   .card-head .chev{transition:transform .18s;font-size:12px;color:var(--muted);flex:0 0 auto}
   .card.closed .card-head .chev{transform:rotate(-90deg)}
-  .card-head .ctitle{font-weight:700;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .card-body{padding:4px 12px 14px;border-top:1px solid #f0f1f3}
+  .card-head .ctitle{font-weight:900;font-size:15px;letter-spacing:.02em;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card-body{padding:4px 13px 15px}
   .card.closed .card-body{display:none}
   .field{margin-top:10px}
-  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
-  .field input[type="text"],.field input[type="email"],.field input[type="tel"],.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.55;font-family:inherit;background:#fff;color:var(--text)}
+  .field label{display:block;font-size:12.5px;color:#4d4636;margin-bottom:5px;font-weight:800}
+  .field input[type="text"],.field input[type="email"],.field input[type="tel"],.field textarea{width:100%;border:1.5px solid #111;border-radius:10px;padding:9px 11px;font-size:13.5px;line-height:1.6;font-family:inherit;background:#fffef9;color:var(--text)}
   .field textarea{resize:vertical;min-height:64px}
   .field textarea.tall{min-height:170px}
-  .field input:focus,.field textarea:focus{outline:2px solid #111;outline-offset:0;border-color:#111}
+  .field input:focus,.field textarea:focus{outline:2.5px solid var(--accent);outline-offset:1px;border-color:#111;box-shadow:2px 2px 0 #111}
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .entry-box{border:1px solid var(--line);border-radius:9px;padding:10px 10px 12px;margin-top:12px;background:#fcfcfd}
+  .entry-box{border:1.5px dashed #111;border-radius:12px;padding:11px 11px 13px;margin-top:13px;background:#fdf8ec}
   .entry-bar{display:flex;align-items:center;gap:6px;margin-bottom:2px}
-  .entry-bar .enum{font-size:12px;font-weight:700;color:#fff;background:#111;border-radius:20px;padding:2px 9px;flex:0 0 auto}
+  .entry-bar .enum{font-size:12px;font-weight:900;color:#111;background:var(--accent);border:1.5px solid #111;border-radius:20px;padding:2px 10px;flex:0 0 auto}
   .entry-bar .spacer{flex:1}
   .mini-btn{min-height:32px;min-width:32px;padding:0 7px;font-size:12px;border-radius:7px}
   .switch{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;padding:6px 2px}
-  .switch input{width:17px;height:17px;accent-color:#111}
+  .switch input{width:18px;height:18px;accent-color:#5b9fe9}
   .add-row{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
   .photo-row{display:flex;gap:12px;align-items:center;margin-top:10px}
-  .photo-thumb{width:54px;height:68px;object-fit:cover;border:1px solid var(--line);border-radius:4px;background:#f1f2f4;display:block}
+  .photo-thumb{width:54px;height:68px;object-fit:cover;border:1.5px solid #111;border-radius:8px;background:#fff;display:block;box-shadow:2px 2px 0 #111}
   .photo-thumb.empty{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;text-align:center;padding:4px}
   .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
 
   /* ---------- Resume paper ---------- */
   .paper-scale{margin:0 auto;transform-origin:top center}
-  #resumePaper{--u:1;background:#fff;width:794px;min-height:1123px;padding:calc(34px*var(--u)) calc(42px*var(--u)) calc(40px*var(--u));margin:0 auto;box-shadow:0 4px 28px rgba(0,0,0,.14);color:#000;font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #resumePaper{--u:1;position:relative;background:#fff;width:794px;min-height:1123px;padding:calc(34px*var(--u)) calc(42px*var(--u)) calc(40px*var(--u));margin:0 auto;box-shadow:0 4px 28px rgba(0,0,0,.14);color:#000;font-family:"Songti SC","STSong","SimSun","Noto Serif SC",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .r-head{display:flex;gap:calc(18px*var(--u));align-items:flex-start}
   .r-head-main{flex:1;min-width:0}
   .r-name{font-size:calc(30px*var(--u));font-weight:900;letter-spacing:.06em;line-height:1.15;font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
@@ -101,72 +106,79 @@
   .r-body .ln{min-height:1em;white-space:pre-wrap}
   .r-text{margin-top:calc(7px*var(--u));font-size:calc(12.3px*var(--u));line-height:1.62;text-align:justify}
   .r-text .ln{min-height:1em;white-space:pre-wrap}
-  #resumePaper strong{font-weight:900}
+  #resumePaper strong{font-weight:900;color:#000;text-shadow:.45px 0 0 #000,-.45px 0 0 #000}
   .bold-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
   .bold-row label{margin-bottom:0 !important;flex:1}
-  .bold-btn{min-height:28px;min-width:32px;padding:0 10px;font-size:13px;font-weight:900;border-radius:6px;font-family:Georgia,serif}
+  .bold-btn{min-height:42px;min-width:104px;padding:0 14px;font-size:15px;font-weight:900;border-radius:999px;background:var(--yellow);box-shadow:2px 2px 0 #111;touch-action:manipulation}
+  .bold-btn .b-letter{font-family:Georgia,serif;font-size:18px}
+  .bold-btn.armed{background:var(--accent);transform:scale(1.04)}
   .density-row{display:flex;gap:8px;margin-top:10px}
   .density-row button{flex:1}
-  .density-row button.on{background:#111;color:#fff;border-color:#111}
+  .density-row button.on{background:var(--accent);color:#111;border-color:#111}
 
-  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#111;color:#fff;padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border:1.5px solid #111;box-shadow:3px 3px 0 #111;font-weight:700;transform:translateX(-50%) translateY(20px);background:var(--yellow);color:#111;padding:11px 18px;border-radius:12px;font-size:13.5px;line-height:1.55;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* A4 分页参考线 */
   .paper-outer{position:relative;margin:0 auto}
-  .page-guide{position:absolute;left:0;right:0;border-top:2px dashed #f59e0b;pointer-events:none;z-index:5}
-  .page-guide span{position:absolute;right:6px;top:-22px;background:#f59e0b;color:#fff;font-size:11px;padding:2px 8px;border-radius:4px;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-  .page-count{max-width:794px;margin:0 auto 10px;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .page-guide{position:absolute;left:-8px;right:-8px;border-top:2.5px dashed #c93b3b;pointer-events:none;z-index:5}
+  .page-guide span{position:absolute;right:6px;top:-25px;background:#c93b3b;color:#fff;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;border:1.5px solid #111;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+  .page-count{max-width:794px;margin:0 auto 14px;font-size:13px;line-height:1.65;color:#111;background:#fffdf6;border:1.5px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;padding:9px 14px;display:block}
   .page-count b{color:var(--text)}
 
   /* 确认弹窗（不用系统弹窗，壳里也能用） */
   .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
   .modal-mask.show{display:flex}
-  .modal{background:#fff;border-radius:12px;max-width:400px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  .modal{background:#fffdf6;border:1.5px solid #111;border-radius:12px;box-shadow:4px 4px 0 #111;max-width:400px;width:100%;padding:20px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
   .modal p{margin:0 0 16px;font-size:14px;line-height:1.7}
   .modal .mrow{display:flex;gap:8px;justify-content:flex-end}
 
   /* ---------- Print: only the paper ---------- */
   @page{size:A4;margin:0}
   @media print{
-    body{background:#fff}
+    html,body{background:#fff !important;background-image:none !important}
     .toolbar,.editor,.toast,.no-print,.page-guide,.page-count,.modal-mask{display:none !important}
     .layout{display:block;max-width:none}
     .preview-wrap{padding:0;overflow:visible}
     .paper-scale{transform:none !important;width:auto !important;height:auto !important}
     .paper-outer{width:auto}
-    #resumePaper{box-shadow:none;width:210mm;min-height:auto;margin:0;padding:12mm 13mm 12mm}
-    .r-sec-title{break-after:avoid}
-    .r-entry-head{break-after:avoid}
+    /* 纸面尺寸与屏幕预览严格同比例：210mm 宽，内边距按 794px 预览等比换算，
+       紧凑版正好一页 A4，打印不缩放、不变形 */
+    #resumePaper{box-shadow:none;width:210mm;min-height:296.6mm;margin:0;padding:9mm 11.1mm 10.6mm}
+    .r-sec-title{break-after:avoid;page-break-after:avoid}
+    .r-entry-head{break-after:avoid;page-break-after:avoid}
+    .r-body .ln,.r-text .ln{break-inside:avoid;page-break-inside:avoid}
+    .r-head{break-inside:avoid;page-break-inside:avoid}
   }
 </style>
 </head>
-<body>
+<body style="background-color:#fdf8ec;color:#1a1a1a">
 
-<div class="toolbar">
-  <div class="brand">简历编辑器<span>左边改，右边立刻变</span></div>
+<div class="toolbar" style="background:#fdf8ec;border-bottom:1.5px solid #111">
+  <div class="brand" style="font-weight:900">简历编辑器<span style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px;padding:2px 9px">左边改，右边立刻变</span></div>
   <div class="spacer"></div>
   <span class="save-hint" id="saveHint">已自动保存到本机浏览器</span>
   <span class="unsaved-badge" id="unsavedHint" role="status">● 有未保存修改</span>
   <label class="toolbar-switch"><input type="checkbox" id="chkAutoSave" checked> 自动保存</label>
-  <button id="btnSave" class="primary">保存</button>
-  <button id="btnImport">导入 JSON</button>
-  <button id="btnExportJson">导出 JSON</button>
-  <button id="btnReset">恢复初始简历</button>
-  <button id="btnPng" class="blue">导出图片</button>
-  <button id="btnPdf" class="primary">导出 PDF</button>
-  <div class="toolbar-note">导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示</div>
+  <button id="btnSave" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111;color:#111">保存</button>
+  <button id="btnImport" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导入 JSON</button>
+  <button id="btnExportJson" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">导出 JSON</button>
+  <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
+  <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
+  <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
+  <button id="btnPrint" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">打印（A4）</button>
+  <div class="toolbar-note">点「导出 PDF」会把文件下载到本地（文件名：谢永镇-简历.pdf，标准 A4），在浏览器的下载列表或手机「文件」里找 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
 
 <div class="layout">
   <!-- ================= Editor ================= -->
-  <aside class="editor" id="editor"></aside>
+  <aside class="editor" id="editor" style="background:transparent"></aside>
 
   <!-- ================= Preview ================= -->
   <main class="preview-wrap">
-    <div class="page-count" id="pageCount"></div>
+    <div class="page-count" id="pageCount" style="background:#fffdf6;border:1.5px solid #111;border-radius:12px;box-shadow:3px 3px 0 #111;padding:9px 14px"></div>
     <div class="paper-scale" id="paperScale">
       <div class="paper-outer" id="paperOuter">
         <div id="resumePaper"></div>
@@ -303,10 +315,15 @@ try{
   var _tv = localStorage.getItem(LS_TIME_KEY);
   if(_tv) lastSaveTime = parseInt(_tv, 10) || null;
 }catch(e){}
+function sanitizeData(d){
+  /* 导入/缓存的数据不可信：照片只接受本地上传生成的图片 data URL */
+  if(d && d.photo && !/^data:image\/(png|jpe?g|gif|webp);base64,/.test(d.photo)) d.photo = "";
+  return d;
+}
 function load(){
   try{
     var raw = localStorage.getItem(LS_KEY);
-    if(raw){ var d = JSON.parse(raw); if(d && d.sections){ state = d; return; } }
+    if(raw){ var d = JSON.parse(raw); if(d && d.sections){ state = sanitizeData(d); return; } }
   }catch(e){}
   state = defaultData();
 }
@@ -385,33 +402,42 @@ function toggleBoldInField(el){
     var a = s, b = s;
     while(a > 0 && isWord(v.charAt(a-1))) a--;
     while(b < v.length && isWord(v.charAt(b))) b++;
-    if(a === b){ toast("先选中要加粗的词，再按 Ctrl+B"); return; }
+    if(a === b){ toast("先选中要加粗的词，再点「B 加粗选中词」或按 Ctrl+B"); return; }
     s = a; e = b;
   }
   var sel = v.slice(s, e);
-  var ns, ne;
-  if(sel.length >= 4 && sel.slice(0,2) === "**" && sel.slice(-2) === "**"){
-    el.value = v.slice(0, s) + sel.slice(2, -2) + v.slice(e);
-    ns = s; ne = e - 4;
+  var ns, ne, turnedOn;
+  if(sel.indexOf("**") !== -1){
+    /* 选区里已有加粗标记：整段取消（跨行选区也一样） */
+    var cleaned = sel.split("**").join("");
+    el.value = v.slice(0, s) + cleaned + v.slice(e);
+    ns = s; ne = s + cleaned.length; turnedOn = false;
   }else if(s >= 2 && v.slice(s-2, s) === "**" && v.slice(e, e+2) === "**"){
     el.value = v.slice(0, s-2) + sel + v.slice(e+2);
-    ns = s - 2; ne = e - 2;
+    ns = s - 2; ne = e - 2; turnedOn = false;
   }else{
-    el.value = v.slice(0, s) + "**" + sel + "**" + v.slice(e);
-    ns = s + 2; ne = e + 2;
+    /* 逐行包裹：预览按行渲染，** 不能跨行，否则标记会失效看不见加粗 */
+    var wrapped = sel.split("\n").map(function(part){
+      return part ? "**" + part + "**" : part;
+    }).join("\n");
+    el.value = v.slice(0, s) + wrapped + v.slice(e);
+    ns = s; ne = s + wrapped.length; turnedOn = true;
   }
   el.focus();
   try{ el.setSelectionRange(ns, ne); }catch(err){}
   el.dispatchEvent(new Event("input", { bubbles: true }));
+  var shown = sel.replace(/\*\*/g, "").replace(/\s+/g, " ").slice(0, 18);
+  toast(turnedOn ? "已加粗「" + shown + "」，看右边预览" : "已取消「" + shown + "」的加粗");
 }
 function toast(msg){
   var t = document.getElementById("toast");
   t.textContent = msg; t.classList.add("show");
-  clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  clearTimeout(t._tm); t._tm = setTimeout(function(){ t.classList.remove("show"); }, msg.length > 34 ? 5200 : 2600);
 }
 var _confirmCb = null;
-function showConfirm(msg, onOk){
+function showConfirm(msg, onOk, okLabel){
   document.getElementById("modalText").textContent = msg;
+  document.getElementById("modalOk").textContent = okLabel || "确定";
   document.getElementById("modalMask").classList.add("show");
   _confirmCb = onOk;
 }
@@ -450,7 +476,7 @@ function renderPreview(){
   }
   h += "</div>";
   if(state.photo){
-    h += '<img class="r-photo" id="rPhoto" src="' + state.photo + '" alt="证件照">';
+    h += '<img class="r-photo" id="rPhoto" src="' + esc(state.photo) + '" alt="证件照">';
   }else{
     h += '<div class="r-photo-ph" id="rPhoto">' + ICON.cam + "<span>点击上传<br>证件照</span></div>";
   }
@@ -487,42 +513,65 @@ function applyDensity(){
   if(!paper) return;
   paper.style.setProperty("--u", 1);
   if(state.density === "fit"){
-    var h = paper.offsetHeight;
-    if(h > A4H){
-      var u = Math.max(0.42, (A4H - 6) / h);
-      paper.style.setProperty("--u", u.toFixed(3));
+    var u = 1;
+    for(var i = 0; i < 3; i++){
+      var h = paper.offsetHeight;
+      if(h <= A4H) break;
+      u = Math.max(0.42, u * (A4H - 4) / h);
+      paper.style.setProperty("--u", u.toFixed(4));
     }
   }
 }
 
 /* A4 自适应缩放，避免手机横向滚动；分页点自动落在整行之间，不切穿文字 */
 var A4H = 1123; /* 794 宽 A4 在 96dpi 下的高 */
-function relTop(el, paper){
-  var y = 0, n = el;
-  while(n && n !== paper){ y += n.offsetTop; n = n.offsetParent; }
-  return y;
+function paperBlocks(){
+  var paper = document.getElementById("resumePaper");
+  if(!paper) return { paper: null, total: 0, blocks: [] };
+  var pr = paper.getBoundingClientRect();
+  var scale = pr.width / 794 || 1; /* 预览缩放比，换算回未缩放的 CSS 像素 */
+  var blocks = [];
+  paper.querySelectorAll(".r-head, .r-sec-title, .r-entry-head, .r-body .ln, .r-text .ln").forEach(function(el){
+    var r = el.getBoundingClientRect();
+    var kind = el.classList.contains("r-sec-title") ? "sec-title"
+             : el.classList.contains("r-entry-head") ? "entry-head" : "line";
+    blocks.push({
+      kind: kind,
+      top: (r.top - pr.top) / scale,
+      bottom: (r.bottom - pr.top) / scale
+    });
+  });
+  blocks.sort(function(a, b){ return a.top - b.top; });
+  return { paper: paper, total: paper.offsetHeight, blocks: blocks };
 }
 function computeBreaks(){
-  var paper = document.getElementById("resumePaper");
-  if(!paper) return [];
-  var total = paper.offsetHeight;
-  if(total <= A4H) return [];
-  var tops = [];
-  paper.querySelectorAll(".r-sec-title, .r-entry-head, .r-body .ln, .r-text .ln").forEach(function(el){
-    var t = relTop(el, paper);
-    if(t > 0 && t < total) tops.push(t);
-  });
-  tops.sort(function(a,b){ return a-b; });
-  var breaks = [], start = 0, guard = 0;
-  while(start + A4H < total && guard++ < 20){
-    var target = start + A4H, best = -1;
-    for(var i = 0; i < tops.length; i++){
-      if(tops[i] > start + 240 && tops[i] <= target) best = tops[i];
-      if(tops[i] > target) break;
+  var info = paperBlocks();
+  var total = info.total, blocks = info.blocks;
+  if(!info.paper || total <= A4H) return [];
+  /* 每页可用高度：第一页纸面自带上边距，只需在底部留白；
+     后续页导出时会补上边距，所以内容高度要再扣掉上边距。
+     这样每页切片放进 A4（210×297mm）都不会溢出、不会被拉伸。 */
+  var TOP_PAD = 34, BOTTOM_RESERVE = 30;
+  var breaks = [], start = 0, page = 0, guard = 0;
+  while(guard++ < 20){
+    var limit = (page === 0) ? (A4H - BOTTOM_RESERVE) : (A4H - TOP_PAD - BOTTOM_RESERVE);
+    if(total - start <= limit + BOTTOM_RESERVE) break; /* 剩下的一页装得下 */
+    var target = start + limit, best = -1;
+    for(var i = 0; i < blocks.length; i++){
+      var b = blocks[i];
+      if(b.top <= start + 240) continue;
+      if(b.top > target) break;
+      /* 断点吸附到块与块之间的空白：切在这一块的顶部，整行不被切穿；
+         上一块是板块标题/条目标题时不切，免得标题孤零零留在上一页底部 */
+      var prev = blocks[i - 1];
+      if(prev && (prev.kind === "sec-title" || prev.kind === "entry-head")) continue;
+      if(prev && prev.bottom > b.top + 1) continue;
+      best = b.top;
     }
-    var cut = best > 0 ? best : target;
+    var cut = best > 0 ? Math.round(best) : Math.round(target);
+    if(cut <= start) break;
     breaks.push(cut);
-    start = cut;
+    start = cut; page++;
   }
   return breaks;
 }
@@ -546,7 +595,7 @@ function fitPaper(){
   });
   guides.innerHTML = gh;
   var pc = document.getElementById("pageCount");
-  if(pc) pc.innerHTML = "预览宽度 = A4 纸宽，当前内容共 <b>" + pages + " 页</b>。橙色虚线是分页位置，已经自动避开整行文字、落在段落之间，导出 PDF 就按这里切页，不会把哪一行切成两半。";
+  if(pc) pc.innerHTML = "这张纸就是标准 A4（210×297mm），当前内容共 <b>" + pages + " 页</b>" + (state.density === "fit" ? "（紧凑版正好一页）" : "（标准版）") + "。红色虚线是分页位置，落在行与行之间、标题不会被切开，导出 PDF 就按这里切页。";
 }
 window.addEventListener("resize", fitPaper);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ setTimeout(fitPaper, 50); });
@@ -561,7 +610,7 @@ function renderEditor(){
   var h = "";
 
   /* 基本信息 */
-  h += '<div class="card' + (openCards.basic ? "" : " closed") + '" data-card="basic">';
+  h += '<div class="card' + (openCards.basic ? "" : " closed") + '" data-card="basic" style="border:1.5px solid #111;border-radius:12px;background:#fffdf6;box-shadow:3px 3px 0 #111">';
   h += '<div class="card-head"><span class="chev">▾</span><span class="ctitle">基本信息与求职意向</span></div><div class="card-body">';
   h += fieldHtml("姓名", state.name, 'data-bind="name"');
   h += '<div class="row2">' + fieldHtml("电话", state.phone, 'data-bind="phone"') + fieldHtml("邮箱", state.email, 'data-bind="email"') + "</div>";
@@ -573,7 +622,7 @@ function renderEditor(){
   h += '<button data-density="std" class="' + (state.density !== "fit" ? "on" : "") + '">标准（字大好读）</button>';
   h += '</div><div class="hint">默认是「紧凑」：全部内容等比缩小、收进一页 A4，字偏小。切到「标准」字会变大好读，内容会排成两页（和你在全民简历上的一样）。</div></div>';
   h += '<div class="photo-row">';
-  h += state.photo ? '<img class="photo-thumb" src="' + state.photo + '" alt="证件照预览">' : '<div class="photo-thumb empty">暂无照片</div>';
+  h += state.photo ? '<img class="photo-thumb" src="' + esc(state.photo) + '" alt="证件照预览">' : '<div class="photo-thumb empty">暂无照片</div>';
   h += '<div><button class="small" id="btnPhoto">上传 / 更换照片</button>' + (state.photo ? ' <button class="small danger" id="btnPhotoDel">删除</button>' : "") + '<div class="hint">照片会显示在简历右上角，也可以直接点预览里的照片框上传。</div></div>';
   h += "</div></div></div>";
 
@@ -581,7 +630,7 @@ function renderEditor(){
   state.sections.forEach(function(sec, si){
     var key = "sec_" + sec.id;
     var open = openCards[key] !== false;
-    h += '<div class="card' + (open ? "" : " closed") + '" data-card="' + key + '">';
+    h += '<div class="card' + (open ? "" : " closed") + '" data-card="' + esc(key) + '" style="border:1.5px solid #111;border-radius:12px;background:#fffdf6;box-shadow:3px 3px 0 #111">';
     h += '<div class="card-head"><span class="chev">▾</span><span class="ctitle">' + esc(sec.title || "未命名板块") + '</span>';
     h += '<button class="mini-btn" data-act="sec-up" data-si="' + si + '" title="板块上移">↑</button>';
     h += '<button class="mini-btn" data-act="sec-down" data-si="' + si + '" title="板块下移">↓</button>';
@@ -590,7 +639,7 @@ function renderEditor(){
     h += '<label class="switch"><input type="checkbox" aria-label="在简历上显示这个板块" data-sec-visible="' + si + '"' + (sec.visible ? " checked" : "") + "> 在简历上显示这个板块</label>";
 
     if(sec.type === "text"){
-      h += '<div class="field"><div class="bold-row"><label>正文（一行一条，换行即可）</label><button type="button" class="bold-btn" title="给选中的词加粗（Ctrl+B），再按一次取消">B 加粗</button></div><textarea class="tall" aria-label="板块正文" data-sec-content="' + si + '">' + esc(sec.content) + "</textarea></div>";
+      h += '<div class="field"><div class="bold-row"><label>正文（一行一条，换行即可）</label><button type="button" class="bold-btn" title="给选中的词加粗（Ctrl+B），再按一次取消"><span class="b-letter">B</span> 加粗选中词</button></div><textarea class="tall" aria-label="板块正文" data-sec-content="' + si + '">' + esc(sec.content) + "</textarea></div>";
     }else{
       (sec.entries||[]).forEach(function(en, ei){
         h += '<div class="entry-box"><div class="entry-bar"><span class="enum">条目 ' + (ei+1) + '</span><span class="spacer"></span>';
@@ -600,7 +649,7 @@ function renderEditor(){
         h += "</div>";
         h += fieldHtml("单位 / 学校 / 项目名（加粗显示）", en.title, 'data-en="' + si + ":" + ei + ':title"');
         h += '<div class="row2">' + fieldHtml("岗位 / 副标题", en.subtitle, 'data-en="' + si + ":" + ei + ':subtitle"') + fieldHtml("日期", en.date, 'data-en="' + si + ":" + ei + ':date"') + "</div>";
-        h += '<div class="field"><div class="bold-row"><label>正文（每行一条要点，直接换行）</label><button type="button" class="bold-btn" title="给选中的词加粗（Ctrl+B），再按一次取消">B 加粗</button></div><textarea class="tall" aria-label="条目正文" data-en="' + si + ":" + ei + ':body">' + esc(en.body) + "</textarea></div>";
+        h += '<div class="field"><div class="bold-row"><label>正文（每行一条要点，直接换行）</label><button type="button" class="bold-btn" title="给选中的词加粗（Ctrl+B），再按一次取消"><span class="b-letter">B</span> 加粗选中词</button></div><textarea class="tall" aria-label="条目正文" data-en="' + si + ":" + ei + ':body">' + esc(en.body) + "</textarea></div>";
         h += "</div>";
       });
       h += '<div class="add-row"><button class="small" data-act="en-add" data-si="' + si + '">＋ 新增一条</button></div>';
@@ -610,7 +659,7 @@ function renderEditor(){
   });
 
   h += '<button id="btnAddSection" style="width:100%;min-height:42px">＋ 新增自定义板块</button>';
-  h += '<p class="hint">改任何一处，右边预览立刻同步。<b>给关键词加粗：</b>在任意输入框里选中词，按 <b>Ctrl+B</b>（Mac 是 Cmd+B），或点正文框右上角的「B 加粗」；再按一次就取消。加粗会存进数据、跟导出 JSON 一起走，预览、PDF、图片里都是真加粗。自动保存开着时，内容自动存到这台设备的浏览器里，刷新不会丢，下次打开接着上次保存的结果显示；关掉自动保存后，改动只停在当前页面里，要点上方「保存」才存。换设备或清缓存前，先点上方「导出 JSON」备份一份。</p>';
+  h += '<p class="hint">改任何一处，右边预览立刻同步。<b>给关键词加粗：</b>在任意输入框里选中词，按 <b>Ctrl+B</b>（Mac 是 Cmd+B），或点正文框右上角的「B 加粗选中词」；再按一次就取消。加粗会存进数据、跟导出 JSON 一起走，预览、PDF、图片里都是真加粗。自动保存开着时，内容自动存到这台设备的浏览器里，刷新不会丢，下次打开接着上次保存的结果显示；关掉自动保存后，改动只停在当前页面里，要点上方「保存」才存。换设备或清缓存前，先点上方「导出 JSON」备份一份。</p>';
 
   ed.innerHTML = h;
   bindEditor();
@@ -666,6 +715,8 @@ function bindEditor(){
     });
   });
   ed.querySelectorAll(".bold-btn").forEach(function(btn){
+    /* 按下时别抢焦点，手机上选中的词才不会丢 */
+    btn.addEventListener("mousedown", function(e){ e.preventDefault(); });
     btn.addEventListener("click", function(){
       var field = btn.closest(".field");
       var ta = field && field.querySelector("textarea");
@@ -711,6 +762,17 @@ function bindEditor(){
   });
 }
 
+/* 选中文字时，对应正文框的 B 按钮变蓝放大，手机上也一眼看得见 */
+document.addEventListener("selectionchange", function(){
+  var t = document.activeElement;
+  document.querySelectorAll(".bold-btn.armed").forEach(function(b){ b.classList.remove("armed"); });
+  if(t && t.tagName === "TEXTAREA" && t.selectionStart !== t.selectionEnd){
+    var field = t.closest(".field");
+    var btn = field && field.querySelector(".bold-btn");
+    if(btn) btn.classList.add("armed");
+  }
+});
+
 /* Ctrl+B / Cmd+B 加粗快捷键：只在左侧编辑区里的输入框、文本域生效（监听只挂一次） */
 document.addEventListener("keydown", function(e){
   if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -749,18 +811,38 @@ document.getElementById("chkAutoSave").addEventListener("change", function(){
   }
 });
 
+/* 真正落成本地文件：blob + a[download] 触发下载（链接必须挂到页面上，
+   手机浏览器才认），不是只开一个预览。 */
+function downloadBlob(blob, filename){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){
+    if(a.parentNode) a.parentNode.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 6000);
+}
+
 document.getElementById("btnPdf").addEventListener("click", function(){
+  var btn = this;
   var paper = document.getElementById("resumePaper");
-  if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，请用浏览器打开本页后按 Ctrl / Cmd + P 打印存成 PDF"); return; }
+  if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，请点「打印（A4）」，在打印窗口里选「另存为 PDF」"); return; }
+  btn.disabled = true;
   toast("正在生成 PDF…");
-  var breaks = computeBreaks(); /* 先在缩放状态下算好分页点（CSS 像素） */
+  var breaks = computeBreaks(); /* 分页点与预览红虚线完全一致 */
+  var paperH = paper.offsetHeight;
   var ctx = withUnscaledPaper();
   html2canvas(paper, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function(canvas){
     ctx.restore();
     var jsPDF = window.jspdf.jsPDF;
-    var pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-    var ratio = canvas.height / paper.offsetHeight; /* CSS px → canvas px */
-    var cuts = [0].concat(breaks, [paper.offsetHeight]);
+    var pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" }); /* 标准 A4：210×297mm */
+    var ratio = canvas.width / 794; /* CSS px → canvas px */
+    var cuts = [0].concat(breaks, [paperH]);
     var page = 0;
     for(var i = 0; i < cuts.length - 1; i++){
       var y0 = Math.round(cuts[i] * ratio), y1 = Math.round(cuts[i+1] * ratio);
@@ -768,44 +850,68 @@ document.getElementById("btnPdf").addEventListener("click", function(){
       if(h <= 0) continue;
       var slice = document.createElement("canvas");
       slice.width = canvas.width; slice.height = h;
-      slice.getContext("2d").drawImage(canvas, 0, y0, canvas.width, h, 0, 0, canvas.width, h);
-      if(page > 0) pdf.addPage();
-      pdf.addImage(slice.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 210, h * 210 / canvas.width);
+      var sctx = slice.getContext("2d");
+      sctx.fillStyle = "#ffffff"; sctx.fillRect(0, 0, slice.width, h);
+      sctx.drawImage(canvas, 0, y0, canvas.width, h, 0, 0, canvas.width, h);
+      if(page > 0) pdf.addPage("a4", "portrait");
+      /* 第一页纸面自带上边距；后续页补 9mm 上边距，和第一页对齐。
+         宽度铺满 210mm，高度等比换算，绝不拉伸变形。 */
+      var yMm = page === 0 ? 0 : 9;
+      var hMm = Math.min((cuts[i+1] - cuts[i]) / 794 * 210, 297 - yMm);
+      pdf.addImage(slice.toDataURL("image/jpeg", 0.95), "JPEG", 0, yMm, 210, hMm);
       page++;
     }
-    pdf.save((state.name || "简历") + "-简历.pdf");
-    toast("PDF 已下载，共 " + page + " 页");
+    downloadBlob(pdf.output("blob"), "谢永镇-简历.pdf");
+    btn.disabled = false;
+    toast("已下载 谢永镇-简历.pdf（标准 A4，共 " + page + " 页），在浏览器的下载列表或手机「文件」里找");
   }).catch(function(){
     ctx.restore();
-    toast("PDF 生成失败，请用浏览器打开本页后按 Ctrl / Cmd + P 打印存成 PDF");
+    btn.disabled = false;
+    toast("PDF 生成失败，请点「打印（A4）」，在打印窗口里选「另存为 PDF」");
   });
 });
 
 document.getElementById("btnPng").addEventListener("click", function(){
+  var btn = this;
   var paper = document.getElementById("resumePaper");
   if(typeof html2canvas === "undefined"){ toast("图片导出组件没加载成功，请改用「导出 PDF」"); return; }
+  btn.disabled = true;
   toast("正在生成图片…");
   var ctx = withUnscaledPaper();
   html2canvas(paper, { scale: 2, backgroundColor: "#ffffff", useCORS: true }).then(function(canvas){
     ctx.restore();
-    var a = document.createElement("a");
-    a.download = (state.name || "简历") + "-简历.png";
-    a.href = canvas.toDataURL("image/png");
-    a.click();
-    toast("图片已下载");
+    if(canvas.toBlob){
+      canvas.toBlob(function(blob){
+        btn.disabled = false;
+        if(!blob){ toast("图片导出失败，请改用「导出 PDF」"); return; }
+        downloadBlob(blob, "谢永镇-简历.png");
+        toast("已下载 谢永镇-简历.png，在浏览器的下载列表或手机「文件」里找");
+      }, "image/png");
+    }else{
+      btn.disabled = false;
+      var a = document.createElement("a");
+      a.download = "谢永镇-简历.png";
+      a.href = canvas.toDataURL("image/png");
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 1000);
+      toast("已下载 谢永镇-简历.png，在浏览器的下载列表或手机「文件」里找");
+    }
   }).catch(function(){
     ctx.restore();
+    btn.disabled = false;
     toast("图片导出失败，请改用「导出 PDF」");
   });
 });
 
+document.getElementById("btnPrint").addEventListener("click", function(){
+  showConfirm("打印窗口里纸张选 A4、边距选「无」、缩放选 100%。页面已经排好，只会打印简历纸面，不带编辑器界面；也可以在打印窗口里选「另存为 PDF」。如果点了没反应，就按 Ctrl+P（Mac 是 Cmd+P）手动打开。", function(){
+    window.print();
+  }, "打开打印");
+});
+
 document.getElementById("btnExportJson").addEventListener("click", function(){
   var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-  var a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = (state.name || "简历") + "-简历数据.json";
-  a.click();
-  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  downloadBlob(blob, (state.name || "简历") + "-简历数据.json");
   toast("数据已导出，换设备时用它导入就能恢复");
 });
 
@@ -817,7 +923,7 @@ document.getElementById("fileImport").addEventListener("change", function(){
     try{
       var d = JSON.parse(r.result);
       if(!d || !d.sections) throw new Error("bad");
-      state = d; renderEditor(); renderPreview(); save(); toast("导入成功");
+      state = sanitizeData(d); renderEditor(); renderPreview(); save(); toast("导入成功");
     }catch(e){ toast("这个文件不是有效的简历数据 JSON"); }
   };
   r.readAsText(f);
