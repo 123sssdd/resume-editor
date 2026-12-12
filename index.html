@@ -27,6 +27,12 @@
   button.danger{color:var(--danger)}
   button.icon-btn{padding:0 8px;min-width:36px;font-size:12px}
   button.small{min-height:34px;padding:0 11px;font-size:12.5px;box-shadow:1.5px 1.5px 0 #111}
+  /* 「去下载版打开」是真链接（target=_blank）：分享页 iframe 里
+     window.open 容易被拦，亲手点的链接新标签打开实测能通 */
+  a.toolbar-link{min-height:38px;cursor:pointer;border:1.5px solid #111;background:#c93b3b;border-radius:999px;padding:0 15px;font-size:13.5px;font-weight:900;color:#fff;display:inline-flex;align-items:center;gap:6px;justify-content:center;white-space:nowrap;box-shadow:2px 2px 0 #111;font-family:inherit;text-decoration:none;transition:transform .08s,box-shadow .08s}
+  a.toolbar-link:hover{background:#dd4c4c}
+  a.toolbar-link:active{transform:translate(2px,2px);box-shadow:0 0 0 #111}
+  a.toolbar-link.is-here{background:#fffdf6;color:var(--muted);cursor:default;box-shadow:1.5px 1.5px 0 #111}
 
   /* ---------- Toolbar ---------- */
   .toolbar{position:sticky;top:0;z-index:50;background:#fdf8ec;border-bottom:1.5px solid #111;padding:11px 16px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
@@ -199,8 +205,9 @@
   <button id="btnReset" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">恢复初始简历</button>
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
+  <a id="btnGoDownload" class="toolbar-link" href="https://123sssdd.github.io/resume-editor/" target="_blank" rel="noopener" title="分享链接里下载会被外壳拦住。点这个会把你当前编辑的简历内容一起带到下载版（GitHub Pages），在那边导出 PDF、打印都正常">去下载版打开 ↗</a>
   <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
-  <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮会在新标签页打开文件，打开后再另存到本地（分享页里直接下载会被外壳拦住，新标签打开不会）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
+  <div class="toolbar-note" id="toolbarNote"><b>下载下不下来？</b>分享链接里下载会被外壳拦住，点红色「去下载版打开」，会把你当前编辑的简历内容一起带过去，在下载版里导出 PDF、打印都正常。· 点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
@@ -358,10 +365,11 @@ function sanitizeData(d){
   if(d && d.photo && !/^data:image\/(png|jpe?g|gif|webp);base64,/.test(d.photo)) d.photo = "";
   return d;
 }
+var hadLocalData = false; /* 本机这个域名下原来有没有存过简历（hash 导入时判断要不要先确认） */
 function load(){
   try{
     var raw = localStorage.getItem(LS_KEY);
-    if(raw){ var d = JSON.parse(raw); if(d && d.sections){ state = sanitizeData(d); return; } }
+    if(raw){ var d = JSON.parse(raw); if(d && d.sections){ state = sanitizeData(d); hadLocalData = true; return; } }
   }catch(e){}
   state = defaultData();
 }
@@ -852,6 +860,115 @@ function withUnscaledPaper(fn){
 
 document.getElementById("btnSave").addEventListener("click", function(){ manualSave(); });
 
+/* ============ 去下载版打开：把当前简历编码进 URL hash 带过去 ============
+   分享页 iframe 外壳拦下载，GitHub Pages 版下载/打印都正常，但两个
+   域名的 localStorage 不互通，内容不会自己跟过去。所以点按钮时把
+   当前 state 编码进 hash（base64url 的 UTF-8 JSON，中文不乱码，
+   数据约 10KB 量级 URL 承受得住），新标签打开下载版；那边加载时
+   检测到 hash 里有数据就自动导入、存 localStorage、清掉 hash。 */
+var DOWNLOAD_URL = "https://123sssdd.github.io/resume-editor/";
+var IS_DOWNLOAD_SITE = location.hostname === "123sssdd.github.io";
+function encodeDataForUrl(data){
+  var bytes = new TextEncoder().encode(JSON.stringify(data));
+  var bin = "";
+  for(var i = 0; i < bytes.length; i += 8192){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeDataFromUrl(s){
+  var b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  while(b64.length % 4) b64 += "=";
+  var bin = atob(b64);
+  var bytes = new Uint8Array(bin.length);
+  for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function refreshGoDownloadHref(){
+  var link = document.getElementById("btnGoDownload");
+  if(!link || IS_DOWNLOAD_SITE) return;
+  var encoded = encodeDataForUrl(state);
+  var photoDropped = false;
+  /* 证件照是 data URL，可能有几百 KB，塞进 URL 会超长。超了就先不带照片，
+     文字内容照常带过去，点的时候提醒用户到那边重新传照片 */
+  if(encoded.length > 60000 && state.photo){
+    var copy = JSON.parse(JSON.stringify(state));
+    copy.photo = "";
+    encoded = encodeDataForUrl(copy);
+    photoDropped = true;
+  }
+  link.href = DOWNLOAD_URL + "#d=" + encoded;
+  link._photoDropped = photoDropped;
+}
+(function initGoDownload(){
+  var link = document.getElementById("btnGoDownload");
+  if(!link) return;
+  if(IS_DOWNLOAD_SITE){
+    link.textContent = "✓ 已在下载版";
+    link.classList.add("is-here");
+    link.removeAttribute("target");
+    link.title = "你现在就在下载版，导出 PDF、打印都正常";
+    link.addEventListener("click", function(e){
+      e.preventDefault();
+      toast("你现在就在下载版，点「导出 PDF」就能正常下载，打印也正常");
+    });
+    var note = document.getElementById("toolbarNote");
+    if(note) note.innerHTML = "<b>你现在就在下载版</b>，导出 PDF、打印都正常。· 点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容";
+    return;
+  }
+  /* 按下/聚焦/悬停时先把最新内容写进 href，真正点击时浏览器按
+     真实链接在新标签打开（分享页里这样最不容易被拦），
+     右键复制链接拿到的也是带数据的地址 */
+  ["pointerdown", "mousedown", "focus", "mouseenter"].forEach(function(ev){
+    link.addEventListener(ev, refreshGoDownloadHref);
+  });
+  link.addEventListener("click", function(){
+    refreshGoDownloadHref();
+    toast(link._photoDropped
+      ? "正在带内容去下载版（证件照太大没带过去，到那边重新上传一下）；那边导出、打印都正常"
+      : "正在带当前简历内容去下载版，那边导出 PDF、打印都正常");
+  });
+})();
+
+/* 加载时 hash 里带了数据（从分享页点「去下载版打开」过来的）：
+   自动导入为当前简历并存本机，然后清掉 hash，免得刷新重复导入。
+   本机已有不同数据时先弹窗确认，别一声不吭把人家改好的覆盖了。 */
+function checkHashImport(){
+  var m = /[#&]d=([A-Za-z0-9\-_]+)/.exec(location.hash || "");
+  if(!m) return;
+  var incoming = null;
+  try{
+    incoming = decodeDataFromUrl(m[1]);
+    if(!incoming || !incoming.sections) throw new Error("bad");
+    incoming = sanitizeData(incoming);
+  }catch(e){
+    clearHash();
+    toast("链接里带过来的简历数据读不出来，没动你现在的内容；回分享页再点一次「去下载版打开」试试");
+    return;
+  }
+  function clearHash(){
+    try{ history.replaceState(null, "", location.pathname + location.search); }
+    catch(e){ location.hash = ""; }
+  }
+  function applyIncoming(){
+    state = incoming;
+    clearTimeout(saveTimer);
+    persistNow();
+    hadLocalData = true;
+    renderEditor(); renderPreview();
+    clearHash();
+    toast("已把分享页里编辑的简历带过来了，现在点「导出 PDF」就能正常下载");
+  }
+  if(hadLocalData && JSON.stringify(state) !== JSON.stringify(incoming)){
+    showConfirm("链接里带过来一份简历（从分享页点「去下载版打开」带来的），和这台浏览器里现在存的不一样。用带过来的这份覆盖现在的吗？", applyIncoming, "用带过来的覆盖");
+    /* 点取消时也要清 hash，不然刷新又弹一遍 */
+    document.getElementById("modalCancel").addEventListener("click", clearHash, { once: true });
+  }else{
+    applyIncoming();
+  }
+}
+window.addEventListener("hashchange", checkHashImport);
+
 /* 清缓存刷新：GitHub Pages 给页面发 Cache-Control max-age=600，
    浏览器 10 分钟内会直接用缓存的旧页面，看着像没更新。
    给地址加时间戳参数再跳转，浏览器就当新地址、绕开缓存拉最新版。
@@ -923,7 +1040,9 @@ function presentDownload(blobOrUrl, filename, metaText){
   var bar = document.getElementById("downloadBar");
   var link = document.getElementById("dlLink");
   document.getElementById("dlTitle").textContent = "文件已生成：" + filename + (metaText ? "（" + metaText + "）" : "");
-  document.getElementById("dlHint").textContent = "点右边按钮会在新标签页打开这个文件，打开后再另存到本地（PDF 在阅读器里点下载图标存，图片右键另存）。如果已经自动下载好了，就不用点了。";
+  document.getElementById("dlHint").textContent = IS_DOWNLOAD_SITE
+    ? "点右边按钮会在新标签页打开这个文件，打开后再另存到本地（PDF 在阅读器里点下载图标存，图片右键另存）。如果已经自动下载好了，就不用点了。"
+    : "点右边按钮会在新标签页打开这个文件，打开后再另存到本地。如果还是下不下来，就点页面上方红色「去下载版打开」，带内容过去那边下载。";
   link.href = url;
   link.removeAttribute("download");
   link.setAttribute("target", "_blank");
@@ -1062,6 +1181,7 @@ load();
 renderEditor();
 renderPreview();
 updateSaveUI();
+checkHashImport();
 setTimeout(fitPaper, 60);
 setTimeout(fitPaper, 400);
 })();
