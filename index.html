@@ -200,7 +200,7 @@
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
   <button id="btnClearCache" title="绕开浏览器缓存，强制拉最新版页面。只刷新页面，不动你编辑的内容" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">清缓存刷新</button>
-  <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮亲手下载到本地（有些浏览器会拦自动下载，亲手点的不会被拦）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
+  <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮会在新标签页打开文件，打开后再另存到本地（分享页里直接下载会被外壳拦住，新标签打开不会）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示 · 页面看起来还是旧版时，点「清缓存刷新」绕开浏览器缓存拉最新版，只刷新页面，不动你编辑的内容</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
@@ -222,8 +222,8 @@
 </div>
 
 <div class="download-bar" id="downloadBar" role="status" aria-live="polite">
-  <div class="dl-text"><b id="dlTitle">文件已生成</b><br><span id="dlHint">如果没自动下载到本地，点右边按钮亲手下载，浏览器不会拦。</span></div>
-  <a class="dl-link" id="dlLink" href="#" download>点这里下载</a>
+  <div class="dl-text"><b id="dlTitle">文件已生成</b><br><span id="dlHint">点右边按钮会在新标签页打开文件，打开后再另存到本地。</span></div>
+  <a class="dl-link" id="dlLink" href="#" target="_blank" rel="noopener">在新标签打开</a>
   <button type="button" class="dl-close" id="dlClose" aria-label="关掉下载条">✕</button>
 </div>
 <div class="toast" id="toast"></div>
@@ -903,7 +903,10 @@ function downloadBlob(blob, filename){
    a.click() 已经不在用户手势窗口里，Safari 等浏览器会把这种下载
    静默拦掉——页面却无从判断，还傻报「已下载」。所以生成完除了照常
    尝试自动下载，必须在页面上留一条常驻下载条，上面是一个真实的
-   <a download> 链接，用户亲手点它下载（真实手势，不会被拦）。
+   真实链接，用户亲手点它。分享页外壳的 iframe 会拦掉下载（亲手点
+   a[download] 也不落盘，实测过），所以链接不带 download 属性、
+   带 target="_blank"：点完文件在新标签页打开（PDF 进浏览器阅读器、
+   图片直接显示），用户在那个标签里另存到本地，绕开 iframe 拦截。
    下载条不自动消失：点过也留着（没下到还能再点），手动关才走；
    重复导出就更新这一条。blob URL 不提前 revoke，留到下一次导出
    替换它、或页面关闭为止，免得下载还没开始链接先失效。 */
@@ -920,10 +923,12 @@ function presentDownload(blobOrUrl, filename, metaText){
   var bar = document.getElementById("downloadBar");
   var link = document.getElementById("dlLink");
   document.getElementById("dlTitle").textContent = "文件已生成：" + filename + (metaText ? "（" + metaText + "）" : "");
-  document.getElementById("dlHint").textContent = "浏览器可能拦了自动下载。如果下载列表里没有这个文件，点右边按钮亲手下载，这次不会被拦。";
+  document.getElementById("dlHint").textContent = "点右边按钮会在新标签页打开这个文件，打开后再另存到本地（PDF 在阅读器里点下载图标存，图片右键另存）。如果已经自动下载好了，就不用点了。";
   link.href = url;
-  link.setAttribute("download", filename);
-  link.textContent = "点这里下载 " + filename;
+  link.removeAttribute("download");
+  link.setAttribute("target", "_blank");
+  link.setAttribute("rel", "noopener");
+  link.textContent = "在新标签打开 " + filename;
   bar.classList.add("show");
   /* 照常尝试自动下载：拦不拦得住页面判断不了，所以文案只说「已生成」 */
   var a = document.createElement("a");
@@ -938,7 +943,7 @@ function presentDownload(blobOrUrl, filename, metaText){
 document.getElementById("dlLink").addEventListener("click", function(){
   /* 亲手点过之后条还留着：确认下载列表里真有文件了，再点 ✕ 关掉；
      没下到就再点一次链接，不用重新生成。 */
-  document.getElementById("dlHint").textContent = "已点下载，去浏览器的下载列表里确认一下；没看到就再点一次按钮，确认有了再点 ✕ 关掉这条。";
+  document.getElementById("dlHint").textContent = "文件应该已在新标签页打开，在那个标签里另存到本地就行；没打开就再点一次按钮，存好了再点 ✕ 关掉这条。";
 });
 document.getElementById("dlClose").addEventListener("click", function(){
   document.getElementById("downloadBar").classList.remove("show");
@@ -981,7 +986,7 @@ document.getElementById("btnPdf").addEventListener("click", function(){
     }
     presentDownload(pdf.output("blob"), "谢永镇-简历.pdf", "标准 A4，共 " + page + " 页");
     btn.disabled = false;
-    toast("PDF 已生成，点下方下载条保存到本地；下载列表里已经有了就不用再点");
+    toast("PDF 已生成，点下方按钮在新标签打开，再另存到本地；已经自动下载好了就不用点");
   }).catch(function(){
     ctx.restore();
     btn.disabled = false;
@@ -1003,12 +1008,12 @@ document.getElementById("btnPng").addEventListener("click", function(){
         btn.disabled = false;
         if(!blob){ toast("图片导出失败，请改用「导出 PDF」"); return; }
         presentDownload(blob, "谢永镇-简历.png", "");
-        toast("图片已生成，点下方下载条保存到本地；下载列表里已经有了就不用再点");
+        toast("图片已生成，点下方按钮在新标签打开，再另存到本地；已经自动下载好了就不用点");
       }, "image/png");
     }else{
       btn.disabled = false;
       presentDownload(canvas.toDataURL("image/png"), "谢永镇-简历.png", "");
-      toast("图片已生成，点下方下载条保存到本地；下载列表里已经有了就不用再点");
+      toast("图片已生成，点下方按钮在新标签打开，再另存到本地；已经自动下载好了就不用点");
     }
   }).catch(function(){
     ctx.restore();
