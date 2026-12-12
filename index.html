@@ -118,6 +118,21 @@
 
   .toast{position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border:1.5px solid #111;box-shadow:3px 3px 0 #111;font-weight:700;transform:translateX(-50%) translateY(20px);background:var(--yellow);color:#111;padding:11px 18px;border-radius:12px;font-size:13.5px;line-height:1.55;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* 常驻下载条：异步生成完再程序化 click，Safari 会静默拦掉自动下载，
+     所以必须留一个真实链接让用户亲手点（真实手势，浏览器不拦）。
+     不自动消失，点过也留着可重试，用户手动关才走。 */
+  .download-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:150;display:none;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;width:min(680px,calc(100vw - 24px));background:var(--yellow);border:2px solid #111;border-radius:14px;box-shadow:4px 4px 0 #111;padding:13px 15px;color:#111}
+  .download-bar.show{display:flex}
+  .download-bar .dl-text{flex:1 1 220px;min-width:0;font-size:13.5px;line-height:1.55}
+  .download-bar .dl-text b{font-size:15px}
+  .download-bar .dl-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;background:var(--accent);color:#111;border:2px solid #111;border-radius:999px;box-shadow:2.5px 2.5px 0 #111;font-size:15px;font-weight:900;text-decoration:none;white-space:nowrap;font-family:inherit}
+  .download-bar .dl-link:hover{background:#7db3ee}
+  .download-bar .dl-link:active{transform:translate(2px,2px);box-shadow:0 0 0 #111}
+  .download-bar .dl-close{min-height:38px;min-width:38px;padding:0 10px;background:#fffdf6}
+  @media(max-width:560px){ .download-bar .dl-link{flex:1 1 100%;order:2} .download-bar .dl-close{order:3} }
+  /* 下载条在场时，提示气泡抬到它上面，别互相遮 */
+  .download-bar.show ~ .toast{bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  @media(max-width:560px){ .download-bar.show ~ .toast{bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))} }
 
   /* A4 分页参考线 */
   .paper-outer{position:relative;margin:0 auto}
@@ -137,7 +152,7 @@
   @page{size:A4;margin:0}
   @media print{
     html,body{background:#fff !important;background-image:none !important}
-    .toolbar,.editor,.toast,.no-print,.page-guide,.page-count,.modal-mask{display:none !important}
+    .toolbar,.editor,.toast,.download-bar,.no-print,.page-guide,.page-count,.modal-mask{display:none !important}
     .layout{display:block;max-width:none}
     .preview-wrap{padding:0;overflow:visible}
     .paper-scale{transform:none !important;width:auto !important;height:auto !important}
@@ -167,7 +182,7 @@
   <button id="btnPng" class="blue" style="background:#ffe9a8;border:1.5px solid #111;border-radius:999px">导出图片</button>
   <button id="btnPdf" class="primary" style="background:#5b9fe9;border:1.5px solid #111;border-radius:999px;color:#111">导出 PDF</button>
   <button id="btnPrint" style="background:#fffdf6;border:1.5px solid #111;border-radius:999px;box-shadow:2px 2px 0 #111">打印（A4）</button>
-  <div class="toolbar-note">点「导出 PDF」会把文件下载到本地（文件名：谢永镇-简历.pdf，标准 A4），在浏览器的下载列表或手机「文件」里找 · 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示</div>
+  <div class="toolbar-note">点「导出 PDF」先生成文件（谢永镇-简历.pdf，标准 A4），生成完页面下方会出现下载条，点条上的按钮亲手下载到本地（有些浏览器会拦自动下载，亲手点的不会被拦）· 导出 JSON 发给助理推上 GitHub，就算正式定版保存 · 本页修改先存这台浏览器的本地缓存，下次打开会自动加载上次保存的结果接着显示</div>
   <input type="file" id="fileImport" accept="application/json,.json" hidden>
   <input type="file" id="filePhoto" accept="image/*" hidden>
 </div>
@@ -188,6 +203,11 @@
   </main>
 </div>
 
+<div class="download-bar" id="downloadBar" role="status" aria-live="polite">
+  <div class="dl-text"><b id="dlTitle">文件已生成</b><br><span id="dlHint">如果没自动下载到本地，点右边按钮亲手下载，浏览器不会拦。</span></div>
+  <a class="dl-link" id="dlLink" href="#" download>点这里下载</a>
+  <button type="button" class="dl-close" id="dlClose" aria-label="关掉下载条">✕</button>
+</div>
 <div class="toast" id="toast"></div>
 <div class="modal-mask" id="modalMask">
   <div class="modal">
@@ -812,7 +832,8 @@ document.getElementById("chkAutoSave").addEventListener("change", function(){
 });
 
 /* 真正落成本地文件：blob + a[download] 触发下载（链接必须挂到页面上，
-   手机浏览器才认），不是只开一个预览。 */
+   手机浏览器才认），不是只开一个预览。JSON 是同步生成、紧跟点击触发，
+   还在用户手势窗口内，用这个就够。 */
 function downloadBlob(blob, filename){
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
@@ -828,10 +849,57 @@ function downloadBlob(blob, filename){
   }, 6000);
 }
 
+/* PDF / 图片是异步生成的（html2canvas 要渲染几秒），生成完再程序化
+   a.click() 已经不在用户手势窗口里，Safari 等浏览器会把这种下载
+   静默拦掉——页面却无从判断，还傻报「已下载」。所以生成完除了照常
+   尝试自动下载，必须在页面上留一条常驻下载条，上面是一个真实的
+   <a download> 链接，用户亲手点它下载（真实手势，不会被拦）。
+   下载条不自动消失：点过也留着（没下到还能再点），手动关才走；
+   重复导出就更新这一条。blob URL 不提前 revoke，留到下一次导出
+   替换它、或页面关闭为止，免得下载还没开始链接先失效。 */
+var _dlObjectUrl = null;
+function presentDownload(blobOrUrl, filename, metaText){
+  if(_dlObjectUrl){ URL.revokeObjectURL(_dlObjectUrl); _dlObjectUrl = null; }
+  var url;
+  if(typeof blobOrUrl === "string"){
+    url = blobOrUrl;
+  }else{
+    url = URL.createObjectURL(blobOrUrl);
+    _dlObjectUrl = url;
+  }
+  var bar = document.getElementById("downloadBar");
+  var link = document.getElementById("dlLink");
+  document.getElementById("dlTitle").textContent = "文件已生成：" + filename + (metaText ? "（" + metaText + "）" : "");
+  document.getElementById("dlHint").textContent = "浏览器可能拦了自动下载。如果下载列表里没有这个文件，点右边按钮亲手下载，这次不会被拦。";
+  link.href = url;
+  link.setAttribute("download", filename);
+  link.textContent = "点这里下载 " + filename;
+  bar.classList.add("show");
+  /* 照常尝试自动下载：拦不拦得住页面判断不了，所以文案只说「已生成」 */
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 1000);
+}
+document.getElementById("dlLink").addEventListener("click", function(){
+  /* 亲手点过之后条还留着：确认下载列表里真有文件了，再点 ✕ 关掉；
+     没下到就再点一次链接，不用重新生成。 */
+  document.getElementById("dlHint").textContent = "已点下载，去浏览器的下载列表里确认一下；没看到就再点一次按钮，确认有了再点 ✕ 关掉这条。";
+});
+document.getElementById("dlClose").addEventListener("click", function(){
+  document.getElementById("downloadBar").classList.remove("show");
+  /* 这里不 revoke blob URL：留到下一次导出或页面关闭，
+     免得刚点完下载就关条、把还没开始的下载掐掉。 */
+});
+
 document.getElementById("btnPdf").addEventListener("click", function(){
   var btn = this;
   var paper = document.getElementById("resumePaper");
-  if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，请点「打印（A4）」，在打印窗口里选「另存为 PDF」"); return; }
+  if(typeof html2canvas === "undefined" || !window.jspdf){ toast("PDF 组件没加载成功，请点「打印（A4）」看说明，按 Cmd+P 在打印窗口里选「另存为 PDF」"); return; }
   btn.disabled = true;
   toast("正在生成 PDF…");
   var breaks = computeBreaks(); /* 分页点与预览红虚线完全一致 */
@@ -861,13 +929,13 @@ document.getElementById("btnPdf").addEventListener("click", function(){
       pdf.addImage(slice.toDataURL("image/jpeg", 0.95), "JPEG", 0, yMm, 210, hMm);
       page++;
     }
-    downloadBlob(pdf.output("blob"), "谢永镇-简历.pdf");
+    presentDownload(pdf.output("blob"), "谢永镇-简历.pdf", "标准 A4，共 " + page + " 页");
     btn.disabled = false;
-    toast("已下载 谢永镇-简历.pdf（标准 A4，共 " + page + " 页），在浏览器的下载列表或手机「文件」里找");
+    toast("PDF 已生成，点下方下载条保存到本地；下载列表里已经有了就不用再点");
   }).catch(function(){
     ctx.restore();
     btn.disabled = false;
-    toast("PDF 生成失败，请点「打印（A4）」，在打印窗口里选「另存为 PDF」");
+    toast("PDF 生成失败，请点「打印（A4）」看说明，按 Cmd+P 在打印窗口里选「另存为 PDF」");
   });
 });
 
@@ -884,17 +952,13 @@ document.getElementById("btnPng").addEventListener("click", function(){
       canvas.toBlob(function(blob){
         btn.disabled = false;
         if(!blob){ toast("图片导出失败，请改用「导出 PDF」"); return; }
-        downloadBlob(blob, "谢永镇-简历.png");
-        toast("已下载 谢永镇-简历.png，在浏览器的下载列表或手机「文件」里找");
+        presentDownload(blob, "谢永镇-简历.png", "");
+        toast("图片已生成，点下方下载条保存到本地；下载列表里已经有了就不用再点");
       }, "image/png");
     }else{
       btn.disabled = false;
-      var a = document.createElement("a");
-      a.download = "谢永镇-简历.png";
-      a.href = canvas.toDataURL("image/png");
-      document.body.appendChild(a); a.click();
-      setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 1000);
-      toast("已下载 谢永镇-简历.png，在浏览器的下载列表或手机「文件」里找");
+      presentDownload(canvas.toDataURL("image/png"), "谢永镇-简历.png", "");
+      toast("图片已生成，点下方下载条保存到本地；下载列表里已经有了就不用再点");
     }
   }).catch(function(){
     ctx.restore();
@@ -904,9 +968,9 @@ document.getElementById("btnPng").addEventListener("click", function(){
 });
 
 document.getElementById("btnPrint").addEventListener("click", function(){
-  showConfirm("打印窗口里纸张选 A4、边距选「无」、缩放选 100%。页面已经排好，只会打印简历纸面，不带编辑器界面；也可以在打印窗口里选「另存为 PDF」。如果点了没反应，就按 Ctrl+P（Mac 是 Cmd+P）手动打开。", function(){
-    window.print();
-  }, "打开打印");
+  /* 沙盒壳里程序调打印是死的，所以这里只给说明，让用户自己按快捷键：
+     页面已排成打印只出简历纸面，Mac 上 Cmd+P 就能打或另存 PDF。 */
+  showConfirm("按 Ctrl+P（Mac 是 Cmd+P）打开打印，纸张选 A4、边距选「无」、缩放选 100%。页面已经排好，只会打印简历纸面，不带编辑器界面；也可以在打印窗口里选「另存为 PDF」。", function(){}, "知道了");
 });
 
 document.getElementById("btnExportJson").addEventListener("click", function(){
